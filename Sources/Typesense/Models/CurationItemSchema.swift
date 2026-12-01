@@ -36,8 +36,9 @@ public struct CurationItemSchema: Codable {
     /** When set to true, curation processing will stop at the first matching rule. When set to false curation processing will continue and multiple curation actions will be triggered in sequence. Curations are processed in the lexical sort order of their id field.  */
     public var stopProcessing: Bool?
     public var id: String
+    public var diversity: CurationItemCreateSchemaDiversity?
 
-    public init(rule: CurationRule, id: String, includes: [CurationInclude]? = nil, excludes: [CurationExclude]? = nil, filterBy: String? = nil, removeMatchedTokens: Bool? = nil, metadata: AnyCodable? = nil, sortBy: String? = nil, replaceQuery: String? = nil, filterCuratedHits: Bool? = nil, effectiveFromTs: Int? = nil, effectiveToTs: Int? = nil, stopProcessing: Bool? = nil) {
+    public init(rule: CurationRule, id: String, includes: [CurationInclude]? = nil, excludes: [CurationExclude]? = nil, filterBy: String? = nil, removeMatchedTokens: Bool? = nil, metadata: AnyCodable? = nil, sortBy: String? = nil, replaceQuery: String? = nil, filterCuratedHits: Bool? = nil, effectiveFromTs: Int? = nil, effectiveToTs: Int? = nil, stopProcessing: Bool? = nil, diversity: CurationItemCreateSchemaDiversity? = nil) {
         self.rule = rule
         self.includes = includes
         self.excludes = excludes
@@ -51,6 +52,7 @@ public struct CurationItemSchema: Codable {
         self.effectiveToTs = effectiveToTs
         self.stopProcessing = stopProcessing
         self.id = id
+        self.diversity = diversity
     }
 
     public enum CodingKeys: String, CodingKey, CaseIterable {
@@ -67,6 +69,7 @@ public struct CurationItemSchema: Codable {
         case effectiveToTs = "effective_to_ts"
         case stopProcessing = "stop_processing"
         case id
+        case diversity
     }
 
     // Encodable protocol methods
@@ -86,5 +89,6 @@ public struct CurationItemSchema: Codable {
         try container.encodeIfPresent(effectiveToTs, forKey: .effectiveToTs)
         try container.encodeIfPresent(stopProcessing, forKey: .stopProcessing)
         try container.encode(id, forKey: .id)
+        try container.encodeIfPresent(diversity, forKey: .diversity)
     }
 }

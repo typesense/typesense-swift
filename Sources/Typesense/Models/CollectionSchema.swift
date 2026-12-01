@@ -26,11 +26,13 @@ public struct CollectionSchema: Codable {
     public var enableNestedFields: Bool? = false
     /** List of symbols or special characters to be indexed.  */
     public var symbolsToIndex: [String]?
+    /** List of curation set names to associate with this collection */
+    public var curationSets: [String]?
     public var voiceQueryModel: VoiceQueryModelCollectionConfig?
     /** Optional details about the collection, e.g., when it was created, who created it etc.  */
     public var metadata: AnyCodable?
 
-    public init(name: String, fields: [Field], defaultSortingField: String? = "", tokenSeparators: [String]? = nil, synonymSets: [String]? = nil, enableNestedFields: Bool? = false, symbolsToIndex: [String]? = nil, voiceQueryModel: VoiceQueryModelCollectionConfig? = nil, metadata: AnyCodable? = nil) {
+    public init(name: String, fields: [Field], defaultSortingField: String? = "", tokenSeparators: [String]? = nil, synonymSets: [String]? = nil, enableNestedFields: Bool? = false, symbolsToIndex: [String]? = nil, curationSets: [String]? = nil, voiceQueryModel: VoiceQueryModelCollectionConfig? = nil, metadata: AnyCodable? = nil) {
         self.name = name
         self.fields = fields
         self.defaultSortingField = defaultSortingField
@@ -38,6 +40,7 @@ public struct CollectionSchema: Codable {
         self.synonymSets = synonymSets
         self.enableNestedFields = enableNestedFields
         self.symbolsToIndex = symbolsToIndex
+        self.curationSets = curationSets
         self.voiceQueryModel = voiceQueryModel
         self.metadata = metadata
     }
@@ -50,6 +53,7 @@ public struct CollectionSchema: Codable {
         case synonymSets = "synonym_sets"
         case enableNestedFields = "enable_nested_fields"
         case symbolsToIndex = "symbols_to_index"
+        case curationSets = "curation_sets"
         case voiceQueryModel = "voice_query_model"
         case metadata
     }
@@ -65,6 +69,7 @@ public struct CollectionSchema: Codable {
         try container.encodeIfPresent(synonymSets, forKey: .synonymSets)
         try container.encodeIfPresent(enableNestedFields, forKey: .enableNestedFields)
         try container.encodeIfPresent(symbolsToIndex, forKey: .symbolsToIndex)
+        try container.encodeIfPresent(curationSets, forKey: .curationSets)
         try container.encodeIfPresent(voiceQueryModel, forKey: .voiceQueryModel)
         try container.encodeIfPresent(metadata, forKey: .metadata)
     }

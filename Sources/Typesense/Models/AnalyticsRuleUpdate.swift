@@ -10,21 +10,32 @@ import Foundation
 import AnyCodable
 #endif
 
-/** Fields allowed to update on an analytics rule */
+/** Fields allowed to update on an analytics rule. When no rule has this name, the rule is created, and &#x60;type&#x60;, &#x60;collection&#x60; and &#x60;event_type&#x60; are required.  */
 public struct AnalyticsRuleUpdate: Codable {
 
     public var name: String?
+    public var type: AnalyticsRuleType?
+    /** Required when creating the rule. Can't be changed on an existing rule. */
+    public var collection: String?
+    /** Required when creating the rule. Can't be changed on an existing rule. */
+    public var eventType: String?
     public var ruleTag: String?
     public var params: AnalyticsRuleCreateParams?
 
-    public init(name: String? = nil, ruleTag: String? = nil, params: AnalyticsRuleCreateParams? = nil) {
+    public init(name: String? = nil, type: AnalyticsRuleType? = nil, collection: String? = nil, eventType: String? = nil, ruleTag: String? = nil, params: AnalyticsRuleCreateParams? = nil) {
         self.name = name
+        self.type = type
+        self.collection = collection
+        self.eventType = eventType
         self.ruleTag = ruleTag
         self.params = params
     }
 
     public enum CodingKeys: String, CodingKey, CaseIterable {
         case name
+        case type
+        case collection
+        case eventType = "event_type"
         case ruleTag = "rule_tag"
         case params
     }
@@ -34,6 +45,9 @@ public struct AnalyticsRuleUpdate: Codable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodeIfPresent(name, forKey: .name)
+        try container.encodeIfPresent(type, forKey: .type)
+        try container.encodeIfPresent(collection, forKey: .collection)
+        try container.encodeIfPresent(eventType, forKey: .eventType)
         try container.encodeIfPresent(ruleTag, forKey: .ruleTag)
         try container.encodeIfPresent(params, forKey: .params)
     }
