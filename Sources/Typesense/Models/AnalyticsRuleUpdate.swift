@@ -10,7 +10,7 @@ import Foundation
 import AnyCodable
 #endif
 
-/** Fields allowed to update on an analytics rule. When no rule has this name, the rule is created, and &#x60;type&#x60;, &#x60;collection&#x60; and &#x60;event_type&#x60; are required.  */
+/** Fields allowed to update on an analytics rule. When no rule has this name, the rule is created, and `type`, `collection` and `event_type` are required.  */
 public struct AnalyticsRuleUpdate: Codable {
 
     public var name: String?

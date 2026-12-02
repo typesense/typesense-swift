@@ -10,7 +10,7 @@ import Foundation
 import AnyCodable
 #endif
 
-/** GCP service account credentials, used instead of &#x60;access_token&#x60;, &#x60;refresh_token&#x60;, &#x60;client_id&#x60; and &#x60;client_secret&#x60;.  */
+/** GCP service account credentials, used instead of `access_token`, `refresh_token`, `client_id` and `client_secret`.  */
 public struct FieldEmbedModelConfigServiceAccount: Codable {
 
     public var clientEmail: String

@@ -10,7 +10,7 @@ import Foundation
 import AnyCodable
 #endif
 
-/** Diversifies the top hits of search queries that match the curation rule, by penalising hits similar to those ranked above them. An empty object turns diversification off. The search param &#x60;diversity_lambda&#x60; tunes it.  */
+/** Diversifies the top hits of search queries that match the curation rule, by penalising hits similar to those ranked above them. An empty object turns diversification off. The search param `diversity_lambda` tunes it.  */
 public struct CurationItemCreateSchemaDiversity: Codable {
 
     /** The measures that are combined to score how similar two hits are. */
