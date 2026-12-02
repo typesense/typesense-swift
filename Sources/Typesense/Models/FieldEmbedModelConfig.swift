@@ -20,10 +20,17 @@ public struct FieldEmbedModelConfig: Codable {
     public var clientId: String?
     public var clientSecret: String?
     public var projectId: String?
+    /** GCP region of the Vertex AI model. Default: `us-central1`. */
+    public var region: String?
+    public var serviceAccount: FieldEmbedModelConfigServiceAccount?
+    /** GCP task type used when embedding documents. Default: `RETRIEVAL_DOCUMENT`. */
+    public var documentTask: String?
+    /** GCP task type used when embedding queries. Default: `RETRIEVAL_QUERY`. */
+    public var queryTask: String?
     public var indexingPrefix: String?
     public var queryPrefix: String?
 
-    public init(modelName: String, apiKey: String? = nil, url: String? = nil, accessToken: String? = nil, refreshToken: String? = nil, clientId: String? = nil, clientSecret: String? = nil, projectId: String? = nil, indexingPrefix: String? = nil, queryPrefix: String? = nil) {
+    public init(modelName: String, apiKey: String? = nil, url: String? = nil, accessToken: String? = nil, refreshToken: String? = nil, clientId: String? = nil, clientSecret: String? = nil, projectId: String? = nil, region: String? = nil, serviceAccount: FieldEmbedModelConfigServiceAccount? = nil, documentTask: String? = nil, queryTask: String? = nil, indexingPrefix: String? = nil, queryPrefix: String? = nil) {
         self.modelName = modelName
         self.apiKey = apiKey
         self.url = url
@@ -32,6 +39,10 @@ public struct FieldEmbedModelConfig: Codable {
         self.clientId = clientId
         self.clientSecret = clientSecret
         self.projectId = projectId
+        self.region = region
+        self.serviceAccount = serviceAccount
+        self.documentTask = documentTask
+        self.queryTask = queryTask
         self.indexingPrefix = indexingPrefix
         self.queryPrefix = queryPrefix
     }
@@ -45,6 +56,10 @@ public struct FieldEmbedModelConfig: Codable {
         case clientId = "client_id"
         case clientSecret = "client_secret"
         case projectId = "project_id"
+        case region
+        case serviceAccount = "service_account"
+        case documentTask = "document_task"
+        case queryTask = "query_task"
         case indexingPrefix = "indexing_prefix"
         case queryPrefix = "query_prefix"
     }
@@ -61,6 +76,10 @@ public struct FieldEmbedModelConfig: Codable {
         try container.encodeIfPresent(clientId, forKey: .clientId)
         try container.encodeIfPresent(clientSecret, forKey: .clientSecret)
         try container.encodeIfPresent(projectId, forKey: .projectId)
+        try container.encodeIfPresent(region, forKey: .region)
+        try container.encodeIfPresent(serviceAccount, forKey: .serviceAccount)
+        try container.encodeIfPresent(documentTask, forKey: .documentTask)
+        try container.encodeIfPresent(queryTask, forKey: .queryTask)
         try container.encodeIfPresent(indexingPrefix, forKey: .indexingPrefix)
         try container.encodeIfPresent(queryPrefix, forKey: .queryPrefix)
     }

@@ -16,6 +16,12 @@ public struct MultiSearchCollectionParameters: Codable {
     public var q: String?
     /** A list of `string` fields that should be queried against. Multiple fields are separated with a comma. */
     public var queryBy: String?
+    /** Whether to use natural language processing to parse the query. */
+    public var nlQuery: Bool?
+    /** The ID of the natural language model to use. */
+    public var nlModelId: String?
+    /** How long (in seconds) the collection schema prompt sent to the natural language model is cached. Default: 86400.  */
+    public var nlQueryPromptCacheTtl: Int?
     /** The relative weight to give each `query_by` field when ranking results. This can be used to boost fields in priority, when looking for matches. Multiple fields are separated with a comma. */
     public var queryByWeights: String?
     /** In a multi-field matching context, this parameter determines how the representative text match score of a record is calculated. Possible values are max_score (default) or max_weight. */
@@ -30,6 +36,10 @@ public struct MultiSearchCollectionParameters: Codable {
     public var maxExtraSuffix: Int?
     /** Filter conditions for refining youropen api validator search results. Separate multiple conditions with &&. */
     public var filterBy: String?
+    /** Applies the filtering operation incrementally / lazily. Set this to true when you are potentially filtering on large values but the tokens in the query are expected to match very few documents. Default: false  */
+    public var enableLazyFilter: Bool?
+    /** Controls the number of similar words that Typesense considers during fuzzy search on filter_by values. Useful for controlling prefix matches like company_name:Acm*. */
+    public var maxFilterByCandidates: Int?
     /** A list of numerical fields and their corresponding sort orders that will be used for ordering your results. Up to 3 sort fields can be specified. The text similarity score is exposed as a special `_text_match` field that you can use in the list of sorting fields. If no `sort_by` parameter is specified, results are sorted by `_text_match:desc,default_sorting_field:desc` */
     public var sortBy: String?
     /** A list of fields that will be used for faceting your results on. Separate multiple fields with a comma. */
@@ -38,6 +48,8 @@ public struct MultiSearchCollectionParameters: Codable {
     public var maxFacetValues: Int?
     /** Facet values that are returned can now be filtered via this parameter. The matching facet text is also highlighted. For example, when faceting by `category`, you can set `facet_query=category:shoe` to return only facet values that contain the prefix \"shoe\". */
     public var facetQuery: String?
+    /** Controls the fuzziness of the facet query filter. Default: 2.  */
+    public var facetQueryNumTypos: Int?
     /** The number of typographical errors (1 or 2) that would be tolerated. Default: 2  */
     public var numTypos: String?
     /** Results from this specific page number would be fetched. */
@@ -54,6 +66,8 @@ public struct MultiSearchCollectionParameters: Codable {
     public var groupLimit: Int?
     /** Setting this parameter to true will place all documents that have a null value in the group_by field, into a single group. Setting this parameter to false, will cause each document with a null value in the group_by field to not be grouped with other documents. Default: true  */
     public var groupMissingValues: Bool?
+    /** Overrides the behavior of group_by queries where found value is an approximation. When group_max_candidates is passed, found will be accurate up until its value.  */
+    public var groupMaxCandidates: Int?
     /** List of fields from the document to include in the search result */
     public var includeFields: String?
     /** List of fields from the document to exclude in the search result */
@@ -66,6 +80,8 @@ public struct MultiSearchCollectionParameters: Codable {
     public var highlightStartTag: String?
     /** The end tag used for the highlighted snippets. Default: `</mark>`  */
     public var highlightEndTag: String?
+    /** Flag for enabling/disabling the deprecated, old highlight structure in the response. Default: true  */
+    public var enableHighlightV1: Bool? = true
     /** Field values under this length will be fully highlighted, instead of showing a snippet of relevant portion. Default: 30  */
     public var snippetThreshold: Int?
     /** If the number of results found for a specific query is less than this number, Typesense will attempt to drop the tokens in the query until enough results are found. Tokens that have the least individual hits are dropped first. Set to 0 to disable. Default: 10  */
@@ -75,32 +91,44 @@ public struct MultiSearchCollectionParameters: Codable {
     public var typoTokensThreshold: Int?
     /** Set this parameter to false to disable typos on alphanumerical query tokens. Default: true.  */
     public var enableTyposForAlphaNumericalTokens: Bool?
-    /** Whether the filter_by condition of the search query should be applicable to curated results (override definitions, pinned hits, hidden hits, etc.). Default: false  */
+    /** Whether the filter_by condition of the search query should be applicable to curated results (curation definitions, pinned hits, hidden hits, etc.). Default: false  */
     public var filterCuratedHits: Bool?
     /** If you have some synonyms defined but want to disable all of them for a particular search query, set enable_synonyms to false. Default: true  */
     public var enableSynonyms: Bool?
+    /** List of synonym set names to associate with this search query */
+    public var synonymSets: String?
     /** Flag for enabling/disabling analytics aggregation for specific search queries (for e.g. those originating from a test script).  */
     public var enableAnalytics: Bool? = true
+    /** A tag recorded with the analytics events this search query generates.  */
+    public var analyticsTag: String?
     /** Allow synonym resolution on word prefixes in the query. Default: false  */
     public var synonymPrefix: Bool?
+    /** When set to true, search results that matched via synonyms will be demoted in ranking, appearing below results that have a direct match. Default: false  */
+    public var demoteSynonymMatch: Bool?
     /** Allow synonym resolution on typo-corrected words in the query. Default: 0  */
     public var synonymNumTypos: Int?
-    /** A list of records to unconditionally include in the search results at specific positions. An example use case would be to feature or promote certain items on the top of search results. A list of `record_id:hit_position`. Eg: to include a record with ID 123 at Position 1 and another record with ID 456 at Position 5, you'd specify `123:1,456:5`. You could also use the Overrides feature to override search results based on rules. Overrides are applied first, followed by `pinned_hits` and finally `hidden_hits`.  */
+    /** A list of records to unconditionally include in the search results at specific positions. An example use case would be to feature or promote certain items on the top of search results. A list of `record_id:hit_position`. Eg: to include a record with ID 123 at Position 1 and another record with ID 456 at Position 5, you'd specify `123:1,456:5`. You could also use the Curation feature to override search results based on rules. Curations are applied first, followed by `pinned_hits` and finally `hidden_hits`.  */
     public var pinnedHits: String?
-    /** A list of records to unconditionally hide from search results. A list of `record_id`s to hide. Eg: to hide records with IDs 123 and 456, you'd specify `123,456`. You could also use the Overrides feature to override search results based on rules. Overrides are applied first, followed by `pinned_hits` and finally `hidden_hits`.  */
+    /** A list of records to unconditionally hide from search results. A list of `record_id`s to hide. Eg: to hide records with IDs 123 and 456, you'd specify `123,456`. You could also use the Curation feature to override search results based on rules. Curations are applied first, followed by `pinned_hits` and finally `hidden_hits`.  */
     public var hiddenHits: String?
     /** Comma separated list of tags to trigger the curations rules that match the tags. */
-    public var overrideTags: String?
+    public var curationTags: String?
     /** A list of custom fields that must be highlighted even if you don't query for them  */
     public var highlightFields: String?
+    /** When true, computes both text match and vector distance scores for all matches in hybrid search. Documents found only through keyword search will get a vector distance score, and documents found only through vector search will get a text match score.  */
+    public var rerankHybridMatches: Bool? = false
+    /** Treat space as typo: search for q=basket ball if q=basketball is not found or vice-versa. Splitting/joining of tokens will only be attempted if the original query produces no results. To always trigger this behavior, set value to `always`. To disable, set value to `off`. Default is `fallback`.  */
+    public var splitJoinTokens: String?
     /** You can index content from any logographic language into Typesense if you are able to segment / split the text into space-separated words yourself before indexing and querying. Set this parameter to true to do the same  */
     public var preSegmentedQuery: Bool? = false
     /** Search using a bunch of search parameters by setting this parameter to the name of the existing Preset.  */
     public var preset: String?
-    /** If you have some overrides defined but want to disable all of them during query time, you can do that by setting this parameter to false  */
-    public var enableOverrides: Bool? = false
+    /** If you have some curation sets defined but want to disable all of them during query time, you can do that by setting this parameter to false  */
+    public var enableCurations: Bool? = true
     /** Set this parameter to true to ensure that an exact match is ranked above the others  */
     public var prioritizeExactMatch: Bool? = true
+    /** Control the number of words that Typesense considers for typo and prefix searching.  */
+    public var maxCandidates: Int?
     /** Make Typesense prioritize documents where the query words appear earlier in the text.  */
     public var prioritizeTokenPosition: Bool? = false
     /** Make Typesense prioritize documents where the query words appear in more number of fields.  */
@@ -111,6 +139,8 @@ public struct MultiSearchCollectionParameters: Codable {
     public var exhaustiveSearch: Bool?
     /** Typesense will attempt to return results early if the cutoff time has elapsed. This is not a strict guarantee and facet computation is not bound by this parameter.  */
     public var searchCutoffMs: Int?
+    /** Maximum number of hits that can be fetched from the collection. page * per_page should be less than this number for the search request to return results.  */
+    public var limitHits: Int?
     /** Enable server side caching of search query results. By default, caching is disabled.  */
     public var useCache: Bool?
     /** The duration (in seconds) that determines how long the search query is cached. This value can be set on a per-query basis. Default: 60.  */
@@ -131,6 +161,12 @@ public struct MultiSearchCollectionParameters: Codable {
     public var stopwords: String?
     /** Comma separated string of nested facet fields whose parent object should be returned in facet response.  */
     public var facetReturnParent: String?
+    /** Percentage of hits that will be used to estimate facet counts. Default: 100.  */
+    public var facetSamplePercent: Int?
+    /** Minimum number of hits above which the facet counts are sampled. Default: 0.  */
+    public var facetSampleThreshold: Int?
+    /** Controls how steeply facet_sample_percent falls as the collection grows. facet_sample_threshold should be non-zero for facet_sample_slope to be effective. Default: 0.  */
+    public var facetSampleSlope: Double?
     /** The base64 encoded audio file in 16 khz 16-bit WAV format.  */
     public var voiceQuery: String?
     /** Enable conversational search.  */
@@ -139,16 +175,25 @@ public struct MultiSearchCollectionParameters: Codable {
     public var conversationModelId: String?
     /** The Id of a previous conversation to continue, this tells Typesense to include prior context when communicating with the LLM.  */
     public var conversationId: String?
-    /** The collection to search in.  */
+    /** When `conversation` is true, streams the response as server-sent events. Only read from the query string.  */
+    public var conversationStream: Bool?
+    /** The collection to search in. In the query string, it applies to each search that doesn't name its own.  */
     public var collection: String?
+    /** Maximum number of searches the request may contain. A value embedded in a scoped API key overrides it. Only read from the query string. Default: 50.  */
+    public var limitMultiSearches: Int?
+    /** Controls whether Typesense should validate if the fields exist in the schema. When set to false, Typesense will not throw an error if a field is missing. This is useful for programmatic grouping where not all fields may exist.  */
+    public var validateFieldNames: Bool?
+    /** Balances relevance against diversity when a matching curation rule diversifies results: 1 ranks purely by relevance, 0 purely by diversity. Values outside 0 to 1 fall back to the default. Default: 0.5.  */
+    public var diversityLambda: Double?
     /** A separate search API key for each search within a multi_search request */
     public var xTypesenseApiKey: String?
-    /** When true, computes both text match and vector distance scores for all matches in hybrid search. Documents found only through keyword search will get a vector distance score, and documents found only through vector search will get a text match score.  */
-    public var rerankHybridMatches: Bool? = false
 
-    public init(q: String? = nil, queryBy: String? = nil, queryByWeights: String? = nil, textMatchType: String? = nil, _prefix: String? = nil, _infix: String? = nil, maxExtraPrefix: Int? = nil, maxExtraSuffix: Int? = nil, filterBy: String? = nil, sortBy: String? = nil, facetBy: String? = nil, maxFacetValues: Int? = nil, facetQuery: String? = nil, numTypos: String? = nil, page: Int? = nil, perPage: Int? = nil, limit: Int? = nil, offset: Int? = nil, groupBy: String? = nil, groupLimit: Int? = nil, groupMissingValues: Bool? = nil, includeFields: String? = nil, excludeFields: String? = nil, highlightFullFields: String? = nil, highlightAffixNumTokens: Int? = nil, highlightStartTag: String? = nil, highlightEndTag: String? = nil, snippetThreshold: Int? = nil, dropTokensThreshold: Int? = nil, dropTokensMode: DropTokensMode? = nil, typoTokensThreshold: Int? = nil, enableTyposForAlphaNumericalTokens: Bool? = nil, filterCuratedHits: Bool? = nil, enableSynonyms: Bool? = nil, enableAnalytics: Bool? = true, synonymPrefix: Bool? = nil, synonymNumTypos: Int? = nil, pinnedHits: String? = nil, hiddenHits: String? = nil, overrideTags: String? = nil, highlightFields: String? = nil, preSegmentedQuery: Bool? = false, preset: String? = nil, enableOverrides: Bool? = false, prioritizeExactMatch: Bool? = true, prioritizeTokenPosition: Bool? = false, prioritizeNumMatchingFields: Bool? = true, enableTyposForNumericalTokens: Bool? = true, exhaustiveSearch: Bool? = nil, searchCutoffMs: Int? = nil, useCache: Bool? = nil, cacheTtl: Int? = nil, minLen1typo: Int? = nil, minLen2typo: Int? = nil, vectorQuery: String? = nil, remoteEmbeddingTimeoutMs: Int? = nil, remoteEmbeddingNumTries: Int? = nil, facetStrategy: String? = nil, stopwords: String? = nil, facetReturnParent: String? = nil, voiceQuery: String? = nil, conversation: Bool? = nil, conversationModelId: String? = nil, conversationId: String? = nil, collection: String? = nil, xTypesenseApiKey: String? = nil, rerankHybridMatches: Bool? = false) {
+    public init(q: String? = nil, queryBy: String? = nil, nlQuery: Bool? = nil, nlModelId: String? = nil, nlQueryPromptCacheTtl: Int? = nil, queryByWeights: String? = nil, textMatchType: String? = nil, _prefix: String? = nil, _infix: String? = nil, maxExtraPrefix: Int? = nil, maxExtraSuffix: Int? = nil, filterBy: String? = nil, enableLazyFilter: Bool? = nil, maxFilterByCandidates: Int? = nil, sortBy: String? = nil, facetBy: String? = nil, maxFacetValues: Int? = nil, facetQuery: String? = nil, facetQueryNumTypos: Int? = nil, numTypos: String? = nil, page: Int? = nil, perPage: Int? = nil, limit: Int? = nil, offset: Int? = nil, groupBy: String? = nil, groupLimit: Int? = nil, groupMissingValues: Bool? = nil, groupMaxCandidates: Int? = nil, includeFields: String? = nil, excludeFields: String? = nil, highlightFullFields: String? = nil, highlightAffixNumTokens: Int? = nil, highlightStartTag: String? = nil, highlightEndTag: String? = nil, enableHighlightV1: Bool? = true, snippetThreshold: Int? = nil, dropTokensThreshold: Int? = nil, dropTokensMode: DropTokensMode? = nil, typoTokensThreshold: Int? = nil, enableTyposForAlphaNumericalTokens: Bool? = nil, filterCuratedHits: Bool? = nil, enableSynonyms: Bool? = nil, synonymSets: String? = nil, enableAnalytics: Bool? = true, analyticsTag: String? = nil, synonymPrefix: Bool? = nil, demoteSynonymMatch: Bool? = nil, synonymNumTypos: Int? = nil, pinnedHits: String? = nil, hiddenHits: String? = nil, curationTags: String? = nil, highlightFields: String? = nil, rerankHybridMatches: Bool? = false, splitJoinTokens: String? = nil, preSegmentedQuery: Bool? = false, preset: String? = nil, enableCurations: Bool? = true, prioritizeExactMatch: Bool? = true, maxCandidates: Int? = nil, prioritizeTokenPosition: Bool? = false, prioritizeNumMatchingFields: Bool? = true, enableTyposForNumericalTokens: Bool? = true, exhaustiveSearch: Bool? = nil, searchCutoffMs: Int? = nil, limitHits: Int? = nil, useCache: Bool? = nil, cacheTtl: Int? = nil, minLen1typo: Int? = nil, minLen2typo: Int? = nil, vectorQuery: String? = nil, remoteEmbeddingTimeoutMs: Int? = nil, remoteEmbeddingNumTries: Int? = nil, facetStrategy: String? = nil, stopwords: String? = nil, facetReturnParent: String? = nil, facetSamplePercent: Int? = nil, facetSampleThreshold: Int? = nil, facetSampleSlope: Double? = nil, voiceQuery: String? = nil, conversation: Bool? = nil, conversationModelId: String? = nil, conversationId: String? = nil, conversationStream: Bool? = nil, collection: String? = nil, limitMultiSearches: Int? = nil, validateFieldNames: Bool? = nil, diversityLambda: Double? = nil, xTypesenseApiKey: String? = nil) {
         self.q = q
         self.queryBy = queryBy
+        self.nlQuery = nlQuery
+        self.nlModelId = nlModelId
+        self.nlQueryPromptCacheTtl = nlQueryPromptCacheTtl
         self.queryByWeights = queryByWeights
         self.textMatchType = textMatchType
         self._prefix = _prefix
@@ -156,10 +201,13 @@ public struct MultiSearchCollectionParameters: Codable {
         self.maxExtraPrefix = maxExtraPrefix
         self.maxExtraSuffix = maxExtraSuffix
         self.filterBy = filterBy
+        self.enableLazyFilter = enableLazyFilter
+        self.maxFilterByCandidates = maxFilterByCandidates
         self.sortBy = sortBy
         self.facetBy = facetBy
         self.maxFacetValues = maxFacetValues
         self.facetQuery = facetQuery
+        self.facetQueryNumTypos = facetQueryNumTypos
         self.numTypos = numTypos
         self.page = page
         self.perPage = perPage
@@ -168,12 +216,14 @@ public struct MultiSearchCollectionParameters: Codable {
         self.groupBy = groupBy
         self.groupLimit = groupLimit
         self.groupMissingValues = groupMissingValues
+        self.groupMaxCandidates = groupMaxCandidates
         self.includeFields = includeFields
         self.excludeFields = excludeFields
         self.highlightFullFields = highlightFullFields
         self.highlightAffixNumTokens = highlightAffixNumTokens
         self.highlightStartTag = highlightStartTag
         self.highlightEndTag = highlightEndTag
+        self.enableHighlightV1 = enableHighlightV1
         self.snippetThreshold = snippetThreshold
         self.dropTokensThreshold = dropTokensThreshold
         self.dropTokensMode = dropTokensMode
@@ -181,22 +231,29 @@ public struct MultiSearchCollectionParameters: Codable {
         self.enableTyposForAlphaNumericalTokens = enableTyposForAlphaNumericalTokens
         self.filterCuratedHits = filterCuratedHits
         self.enableSynonyms = enableSynonyms
+        self.synonymSets = synonymSets
         self.enableAnalytics = enableAnalytics
+        self.analyticsTag = analyticsTag
         self.synonymPrefix = synonymPrefix
+        self.demoteSynonymMatch = demoteSynonymMatch
         self.synonymNumTypos = synonymNumTypos
         self.pinnedHits = pinnedHits
         self.hiddenHits = hiddenHits
-        self.overrideTags = overrideTags
+        self.curationTags = curationTags
         self.highlightFields = highlightFields
+        self.rerankHybridMatches = rerankHybridMatches
+        self.splitJoinTokens = splitJoinTokens
         self.preSegmentedQuery = preSegmentedQuery
         self.preset = preset
-        self.enableOverrides = enableOverrides
+        self.enableCurations = enableCurations
         self.prioritizeExactMatch = prioritizeExactMatch
+        self.maxCandidates = maxCandidates
         self.prioritizeTokenPosition = prioritizeTokenPosition
         self.prioritizeNumMatchingFields = prioritizeNumMatchingFields
         self.enableTyposForNumericalTokens = enableTyposForNumericalTokens
         self.exhaustiveSearch = exhaustiveSearch
         self.searchCutoffMs = searchCutoffMs
+        self.limitHits = limitHits
         self.useCache = useCache
         self.cacheTtl = cacheTtl
         self.minLen1typo = minLen1typo
@@ -207,18 +264,27 @@ public struct MultiSearchCollectionParameters: Codable {
         self.facetStrategy = facetStrategy
         self.stopwords = stopwords
         self.facetReturnParent = facetReturnParent
+        self.facetSamplePercent = facetSamplePercent
+        self.facetSampleThreshold = facetSampleThreshold
+        self.facetSampleSlope = facetSampleSlope
         self.voiceQuery = voiceQuery
         self.conversation = conversation
         self.conversationModelId = conversationModelId
         self.conversationId = conversationId
+        self.conversationStream = conversationStream
         self.collection = collection
+        self.limitMultiSearches = limitMultiSearches
+        self.validateFieldNames = validateFieldNames
+        self.diversityLambda = diversityLambda
         self.xTypesenseApiKey = xTypesenseApiKey
-        self.rerankHybridMatches = rerankHybridMatches
     }
 
     public enum CodingKeys: String, CodingKey, CaseIterable {
         case q
         case queryBy = "query_by"
+        case nlQuery = "nl_query"
+        case nlModelId = "nl_model_id"
+        case nlQueryPromptCacheTtl = "nl_query_prompt_cache_ttl"
         case queryByWeights = "query_by_weights"
         case textMatchType = "text_match_type"
         case _prefix = "prefix"
@@ -226,10 +292,13 @@ public struct MultiSearchCollectionParameters: Codable {
         case maxExtraPrefix = "max_extra_prefix"
         case maxExtraSuffix = "max_extra_suffix"
         case filterBy = "filter_by"
+        case enableLazyFilter = "enable_lazy_filter"
+        case maxFilterByCandidates = "max_filter_by_candidates"
         case sortBy = "sort_by"
         case facetBy = "facet_by"
         case maxFacetValues = "max_facet_values"
         case facetQuery = "facet_query"
+        case facetQueryNumTypos = "facet_query_num_typos"
         case numTypos = "num_typos"
         case page
         case perPage = "per_page"
@@ -238,12 +307,14 @@ public struct MultiSearchCollectionParameters: Codable {
         case groupBy = "group_by"
         case groupLimit = "group_limit"
         case groupMissingValues = "group_missing_values"
+        case groupMaxCandidates = "group_max_candidates"
         case includeFields = "include_fields"
         case excludeFields = "exclude_fields"
         case highlightFullFields = "highlight_full_fields"
         case highlightAffixNumTokens = "highlight_affix_num_tokens"
         case highlightStartTag = "highlight_start_tag"
         case highlightEndTag = "highlight_end_tag"
+        case enableHighlightV1 = "enable_highlight_v1"
         case snippetThreshold = "snippet_threshold"
         case dropTokensThreshold = "drop_tokens_threshold"
         case dropTokensMode = "drop_tokens_mode"
@@ -251,22 +322,29 @@ public struct MultiSearchCollectionParameters: Codable {
         case enableTyposForAlphaNumericalTokens = "enable_typos_for_alpha_numerical_tokens"
         case filterCuratedHits = "filter_curated_hits"
         case enableSynonyms = "enable_synonyms"
+        case synonymSets = "synonym_sets"
         case enableAnalytics = "enable_analytics"
+        case analyticsTag = "analytics_tag"
         case synonymPrefix = "synonym_prefix"
+        case demoteSynonymMatch = "demote_synonym_match"
         case synonymNumTypos = "synonym_num_typos"
         case pinnedHits = "pinned_hits"
         case hiddenHits = "hidden_hits"
-        case overrideTags = "override_tags"
+        case curationTags = "curation_tags"
         case highlightFields = "highlight_fields"
+        case rerankHybridMatches = "rerank_hybrid_matches"
+        case splitJoinTokens = "split_join_tokens"
         case preSegmentedQuery = "pre_segmented_query"
         case preset
-        case enableOverrides = "enable_overrides"
+        case enableCurations = "enable_curations"
         case prioritizeExactMatch = "prioritize_exact_match"
+        case maxCandidates = "max_candidates"
         case prioritizeTokenPosition = "prioritize_token_position"
         case prioritizeNumMatchingFields = "prioritize_num_matching_fields"
         case enableTyposForNumericalTokens = "enable_typos_for_numerical_tokens"
         case exhaustiveSearch = "exhaustive_search"
         case searchCutoffMs = "search_cutoff_ms"
+        case limitHits = "limit_hits"
         case useCache = "use_cache"
         case cacheTtl = "cache_ttl"
         case minLen1typo = "min_len_1typo"
@@ -277,13 +355,19 @@ public struct MultiSearchCollectionParameters: Codable {
         case facetStrategy = "facet_strategy"
         case stopwords
         case facetReturnParent = "facet_return_parent"
+        case facetSamplePercent = "facet_sample_percent"
+        case facetSampleThreshold = "facet_sample_threshold"
+        case facetSampleSlope = "facet_sample_slope"
         case voiceQuery = "voice_query"
         case conversation
         case conversationModelId = "conversation_model_id"
         case conversationId = "conversation_id"
+        case conversationStream = "conversation_stream"
         case collection
+        case limitMultiSearches = "limit_multi_searches"
+        case validateFieldNames = "validate_field_names"
+        case diversityLambda = "diversity_lambda"
         case xTypesenseApiKey = "x-typesense-api-key"
-        case rerankHybridMatches = "rerank_hybrid_matches"
     }
 
     // Encodable protocol methods
@@ -292,6 +376,9 @@ public struct MultiSearchCollectionParameters: Codable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodeIfPresent(q, forKey: .q)
         try container.encodeIfPresent(queryBy, forKey: .queryBy)
+        try container.encodeIfPresent(nlQuery, forKey: .nlQuery)
+        try container.encodeIfPresent(nlModelId, forKey: .nlModelId)
+        try container.encodeIfPresent(nlQueryPromptCacheTtl, forKey: .nlQueryPromptCacheTtl)
         try container.encodeIfPresent(queryByWeights, forKey: .queryByWeights)
         try container.encodeIfPresent(textMatchType, forKey: .textMatchType)
         try container.encodeIfPresent(_prefix, forKey: ._prefix)
@@ -299,10 +386,13 @@ public struct MultiSearchCollectionParameters: Codable {
         try container.encodeIfPresent(maxExtraPrefix, forKey: .maxExtraPrefix)
         try container.encodeIfPresent(maxExtraSuffix, forKey: .maxExtraSuffix)
         try container.encodeIfPresent(filterBy, forKey: .filterBy)
+        try container.encodeIfPresent(enableLazyFilter, forKey: .enableLazyFilter)
+        try container.encodeIfPresent(maxFilterByCandidates, forKey: .maxFilterByCandidates)
         try container.encodeIfPresent(sortBy, forKey: .sortBy)
         try container.encodeIfPresent(facetBy, forKey: .facetBy)
         try container.encodeIfPresent(maxFacetValues, forKey: .maxFacetValues)
         try container.encodeIfPresent(facetQuery, forKey: .facetQuery)
+        try container.encodeIfPresent(facetQueryNumTypos, forKey: .facetQueryNumTypos)
         try container.encodeIfPresent(numTypos, forKey: .numTypos)
         try container.encodeIfPresent(page, forKey: .page)
         try container.encodeIfPresent(perPage, forKey: .perPage)
@@ -311,12 +401,14 @@ public struct MultiSearchCollectionParameters: Codable {
         try container.encodeIfPresent(groupBy, forKey: .groupBy)
         try container.encodeIfPresent(groupLimit, forKey: .groupLimit)
         try container.encodeIfPresent(groupMissingValues, forKey: .groupMissingValues)
+        try container.encodeIfPresent(groupMaxCandidates, forKey: .groupMaxCandidates)
         try container.encodeIfPresent(includeFields, forKey: .includeFields)
         try container.encodeIfPresent(excludeFields, forKey: .excludeFields)
         try container.encodeIfPresent(highlightFullFields, forKey: .highlightFullFields)
         try container.encodeIfPresent(highlightAffixNumTokens, forKey: .highlightAffixNumTokens)
         try container.encodeIfPresent(highlightStartTag, forKey: .highlightStartTag)
         try container.encodeIfPresent(highlightEndTag, forKey: .highlightEndTag)
+        try container.encodeIfPresent(enableHighlightV1, forKey: .enableHighlightV1)
         try container.encodeIfPresent(snippetThreshold, forKey: .snippetThreshold)
         try container.encodeIfPresent(dropTokensThreshold, forKey: .dropTokensThreshold)
         try container.encodeIfPresent(dropTokensMode, forKey: .dropTokensMode)
@@ -324,22 +416,29 @@ public struct MultiSearchCollectionParameters: Codable {
         try container.encodeIfPresent(enableTyposForAlphaNumericalTokens, forKey: .enableTyposForAlphaNumericalTokens)
         try container.encodeIfPresent(filterCuratedHits, forKey: .filterCuratedHits)
         try container.encodeIfPresent(enableSynonyms, forKey: .enableSynonyms)
+        try container.encodeIfPresent(synonymSets, forKey: .synonymSets)
         try container.encodeIfPresent(enableAnalytics, forKey: .enableAnalytics)
+        try container.encodeIfPresent(analyticsTag, forKey: .analyticsTag)
         try container.encodeIfPresent(synonymPrefix, forKey: .synonymPrefix)
+        try container.encodeIfPresent(demoteSynonymMatch, forKey: .demoteSynonymMatch)
         try container.encodeIfPresent(synonymNumTypos, forKey: .synonymNumTypos)
         try container.encodeIfPresent(pinnedHits, forKey: .pinnedHits)
         try container.encodeIfPresent(hiddenHits, forKey: .hiddenHits)
-        try container.encodeIfPresent(overrideTags, forKey: .overrideTags)
+        try container.encodeIfPresent(curationTags, forKey: .curationTags)
         try container.encodeIfPresent(highlightFields, forKey: .highlightFields)
+        try container.encodeIfPresent(rerankHybridMatches, forKey: .rerankHybridMatches)
+        try container.encodeIfPresent(splitJoinTokens, forKey: .splitJoinTokens)
         try container.encodeIfPresent(preSegmentedQuery, forKey: .preSegmentedQuery)
         try container.encodeIfPresent(preset, forKey: .preset)
-        try container.encodeIfPresent(enableOverrides, forKey: .enableOverrides)
+        try container.encodeIfPresent(enableCurations, forKey: .enableCurations)
         try container.encodeIfPresent(prioritizeExactMatch, forKey: .prioritizeExactMatch)
+        try container.encodeIfPresent(maxCandidates, forKey: .maxCandidates)
         try container.encodeIfPresent(prioritizeTokenPosition, forKey: .prioritizeTokenPosition)
         try container.encodeIfPresent(prioritizeNumMatchingFields, forKey: .prioritizeNumMatchingFields)
         try container.encodeIfPresent(enableTyposForNumericalTokens, forKey: .enableTyposForNumericalTokens)
         try container.encodeIfPresent(exhaustiveSearch, forKey: .exhaustiveSearch)
         try container.encodeIfPresent(searchCutoffMs, forKey: .searchCutoffMs)
+        try container.encodeIfPresent(limitHits, forKey: .limitHits)
         try container.encodeIfPresent(useCache, forKey: .useCache)
         try container.encodeIfPresent(cacheTtl, forKey: .cacheTtl)
         try container.encodeIfPresent(minLen1typo, forKey: .minLen1typo)
@@ -350,12 +449,18 @@ public struct MultiSearchCollectionParameters: Codable {
         try container.encodeIfPresent(facetStrategy, forKey: .facetStrategy)
         try container.encodeIfPresent(stopwords, forKey: .stopwords)
         try container.encodeIfPresent(facetReturnParent, forKey: .facetReturnParent)
+        try container.encodeIfPresent(facetSamplePercent, forKey: .facetSamplePercent)
+        try container.encodeIfPresent(facetSampleThreshold, forKey: .facetSampleThreshold)
+        try container.encodeIfPresent(facetSampleSlope, forKey: .facetSampleSlope)
         try container.encodeIfPresent(voiceQuery, forKey: .voiceQuery)
         try container.encodeIfPresent(conversation, forKey: .conversation)
         try container.encodeIfPresent(conversationModelId, forKey: .conversationModelId)
         try container.encodeIfPresent(conversationId, forKey: .conversationId)
+        try container.encodeIfPresent(conversationStream, forKey: .conversationStream)
         try container.encodeIfPresent(collection, forKey: .collection)
+        try container.encodeIfPresent(limitMultiSearches, forKey: .limitMultiSearches)
+        try container.encodeIfPresent(validateFieldNames, forKey: .validateFieldNames)
+        try container.encodeIfPresent(diversityLambda, forKey: .diversityLambda)
         try container.encodeIfPresent(xTypesenseApiKey, forKey: .xTypesenseApiKey)
-        try container.encodeIfPresent(rerankHybridMatches, forKey: .rerankHybridMatches)
     }
 }

@@ -24,7 +24,10 @@ public struct Field: Codable {
     public var reference: String?
     /** Allow documents to be indexed successfully even when the referenced document doesn't exist yet.  */
     public var asyncReference: Bool?
+    /** Delete this document once every document it references is deleted. Can only be false on a `reference` field with `async_reference` set to true. Default: true.  */
+    public var cascadeDelete: Bool?
     public var numDim: Int?
+    public var hnswParams: FieldHnswParams?
     public var drop: Bool?
     /** When set to false, the field value will not be stored on disk. Default: true.  */
     public var store: Bool?
@@ -36,13 +39,15 @@ public struct Field: Codable {
     public var stem: Bool?
     /** Name of the stemming dictionary to use for this field */
     public var stemDictionary: String?
+    /** String tokens longer than this many characters are truncated when indexed and filtered. 0 disables truncation. Default: 100.  */
+    public var truncateLen: Int?
     /** List of symbols or special characters to be used for splitting the text into individual words in addition to space and new-line characters.  */
     public var tokenSeparators: [String]?
     /** List of symbols or special characters to be indexed.  */
     public var symbolsToIndex: [String]?
     public var embed: FieldEmbed?
 
-    public init(name: String, type: String, _optional: Bool? = nil, facet: Bool? = nil, index: Bool? = true, locale: String? = nil, sort: Bool? = nil, _infix: Bool? = false, reference: String? = nil, asyncReference: Bool? = nil, numDim: Int? = nil, drop: Bool? = nil, store: Bool? = nil, vecDist: String? = nil, rangeIndex: Bool? = nil, stem: Bool? = nil, stemDictionary: String? = nil, tokenSeparators: [String]? = nil, symbolsToIndex: [String]? = nil, embed: FieldEmbed? = nil) {
+    public init(name: String, type: String, _optional: Bool? = nil, facet: Bool? = nil, index: Bool? = true, locale: String? = nil, sort: Bool? = nil, _infix: Bool? = false, reference: String? = nil, asyncReference: Bool? = nil, cascadeDelete: Bool? = nil, numDim: Int? = nil, hnswParams: FieldHnswParams? = nil, drop: Bool? = nil, store: Bool? = nil, vecDist: String? = nil, rangeIndex: Bool? = nil, stem: Bool? = nil, stemDictionary: String? = nil, truncateLen: Int? = nil, tokenSeparators: [String]? = nil, symbolsToIndex: [String]? = nil, embed: FieldEmbed? = nil) {
         self.name = name
         self.type = type
         self._optional = _optional
@@ -53,13 +58,16 @@ public struct Field: Codable {
         self._infix = _infix
         self.reference = reference
         self.asyncReference = asyncReference
+        self.cascadeDelete = cascadeDelete
         self.numDim = numDim
+        self.hnswParams = hnswParams
         self.drop = drop
         self.store = store
         self.vecDist = vecDist
         self.rangeIndex = rangeIndex
         self.stem = stem
         self.stemDictionary = stemDictionary
+        self.truncateLen = truncateLen
         self.tokenSeparators = tokenSeparators
         self.symbolsToIndex = symbolsToIndex
         self.embed = embed
@@ -76,13 +84,16 @@ public struct Field: Codable {
         case _infix = "infix"
         case reference
         case asyncReference = "async_reference"
+        case cascadeDelete = "cascade_delete"
         case numDim = "num_dim"
+        case hnswParams = "hnsw_params"
         case drop
         case store
         case vecDist = "vec_dist"
         case rangeIndex = "range_index"
         case stem
         case stemDictionary = "stem_dictionary"
+        case truncateLen = "truncate_len"
         case tokenSeparators = "token_separators"
         case symbolsToIndex = "symbols_to_index"
         case embed
@@ -102,13 +113,16 @@ public struct Field: Codable {
         try container.encodeIfPresent(_infix, forKey: ._infix)
         try container.encodeIfPresent(reference, forKey: .reference)
         try container.encodeIfPresent(asyncReference, forKey: .asyncReference)
+        try container.encodeIfPresent(cascadeDelete, forKey: .cascadeDelete)
         try container.encodeIfPresent(numDim, forKey: .numDim)
+        try container.encodeIfPresent(hnswParams, forKey: .hnswParams)
         try container.encodeIfPresent(drop, forKey: .drop)
         try container.encodeIfPresent(store, forKey: .store)
         try container.encodeIfPresent(vecDist, forKey: .vecDist)
         try container.encodeIfPresent(rangeIndex, forKey: .rangeIndex)
         try container.encodeIfPresent(stem, forKey: .stem)
         try container.encodeIfPresent(stemDictionary, forKey: .stemDictionary)
+        try container.encodeIfPresent(truncateLen, forKey: .truncateLen)
         try container.encodeIfPresent(tokenSeparators, forKey: .tokenSeparators)
         try container.encodeIfPresent(symbolsToIndex, forKey: .symbolsToIndex)
         try container.encodeIfPresent(embed, forKey: .embed)

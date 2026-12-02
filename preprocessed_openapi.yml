@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Typesense API
   description: "An open source search engine for building delightful search experiences."
-  version: '30.0'
+  version: '30.2'
   license:
     name: GPL-3.0
     url: https://opensource.org/licenses/GPL-3.0
@@ -130,6 +130,23 @@ paths:
       description: When a collection is created, we give it a name and describe the
         fields that will be indexed from the documents added to the collection.
       operationId: createCollection
+      parameters:
+      - name: src_name
+        in: query
+        description: >
+          Name of an existing collection to clone. The new collection copies its fields
+          and settings, but not its `metadata`, and only `name` is read from the request
+          body.
+        schema:
+          type: string
+      - name: copy_documents
+        in: query
+        description: >
+          With `src_name`, also copy the source collection's documents. The server
+          only checks that the parameter is present, so any value, including `false`,
+          copies them.
+        schema:
+          type: boolean
       requestBody:
         description: The collection object to be created
         content:
@@ -236,6 +253,13 @@ paths:
         required: true
         schema:
           type: string
+      - name: compact_store
+        in: query
+        description: >
+          Compact the on-disk store's key range for the collection after deleting
+          it, to reclaim disk space immediately. Default: false.
+        schema:
+          type: boolean
       responses:
         '200':
           description: Collection deleted
@@ -276,6 +300,18 @@ paths:
         description: Dealing with Dirty Data
         schema:
           $ref: "#/components/schemas/DirtyValues"
+      - name: remote_embedding_timeout_ms
+        in: query
+        description: "Timeout (in milliseconds) for fetching remote embeddings. Default:
+          60000."
+        schema:
+          type: integer
+      - name: remote_embedding_num_tries
+        in: query
+        description: "Number of times to retry fetching remote embeddings. Default:
+          2."
+        schema:
+          type: integer
       requestBody:
         description: The document object to be indexed
         content:
@@ -440,6 +476,15 @@ paths:
           description: A list of `string` fields that should be queried against. Multiple
             fields are separated with a comma.
           type: string
+      - name: validate_field_names
+        in: query
+        schema:
+          description: >
+            Controls whether Typesense should validate if the fields exist in the
+            schema. When set to false, Typesense will not throw an error if a field
+            is missing. This is useful for programmatic grouping where not all fields
+            may exist.
+          type: boolean
       - name: nl_query
         in: query
         schema:
@@ -450,6 +495,13 @@ paths:
         schema:
           description: The ID of the natural language model to use.
           type: string
+      - name: nl_query_prompt_cache_ttl
+        in: query
+        schema:
+          description: >
+            How long (in seconds) the collection schema prompt sent to the natural
+            language model is cached. Default: 86400.
+          type: integer
       - name: query_by_weights
         in: query
         schema:
@@ -506,6 +558,14 @@ paths:
             results. Separate multiple conditions with &&.
           type: string
           example: "num_employees:>100 && country: [USA, UK]"
+      - name: enable_lazy_filter
+        in: query
+        schema:
+          description: >
+            Applies the filtering operation incrementally / lazily. Set this to true
+            when you are potentially filtering on large values but the tokens in the
+            query are expected to match very few documents. Default: false
+          type: boolean
       - name: max_filter_by_candidates
         in: query
         schema:
@@ -542,6 +602,12 @@ paths:
             faceting by `category`, you can set `facet_query=category:shoe` to return
             only facet values that contain the prefix "shoe".
           type: string
+      - name: facet_query_num_typos
+        in: query
+        schema:
+          description: >
+            Controls the fuzziness of the facet query filter. Default: 2.
+          type: integer
       - name: num_typos
         in: query
         schema:
@@ -596,6 +662,14 @@ paths:
             to false, will cause each document with a null value in the group_by field
             to not be grouped with other documents. Default: true
           type: boolean
+      - name: group_max_candidates
+        in: query
+        schema:
+          description: >
+            Overrides the behavior of group_by queries where found value is an approximation.
+            When group_max_candidates is passed, found will be accurate up until its
+            value.
+          type: integer
       - name: include_fields
         in: query
         schema:
@@ -646,6 +720,12 @@ paths:
             queries (for e.g. those originating from a test script).
           type: boolean
           default: true
+      - name: analytics_tag
+        in: query
+        schema:
+          description: >
+            A tag recorded with the analytics events this search query generates.
+          type: string
       - name: snippet_threshold
         in: query
         schema:
@@ -693,7 +773,7 @@ paths:
           type: boolean
           description: >
             Whether the filter_by condition of the search query should be applicable
-            to curated results (override definitions, pinned hits, hidden hits, etc.).
+            to curated results (curation definitions, pinned hits, hidden hits, etc.).
             Default: false
       - name: enable_synonyms
         in: query
@@ -708,6 +788,14 @@ paths:
           type: boolean
           description: >
             Allow synonym resolution on word prefixes in the query. Default: false
+      - name: demote_synonym_match
+        in: query
+        schema:
+          type: boolean
+          description: >
+            When set to true, search results that matched via synonyms will be demoted
+            in ranking, appearing below results that have a direct match. Default:
+            false
       - name: synonym_num_typos
         in: query
         schema:
@@ -725,8 +813,8 @@ paths:
             Eg: to include a record with ID 123 at Position 1 and another record with
             ID 456 at Position 5, you'd specify `123:1,456:5`.
 
-            You could also use the Overrides feature to override search results based
-            on rules. Overrides are applied first, followed by `pinned_hits` and finally
+            You could also use the Curation feature to override search results based
+            on rules. Curations are applied first, followed by `pinned_hits` and finally
             `hidden_hits`.
           type: string
       - name: hidden_hits
@@ -737,11 +825,11 @@ paths:
             of `record_id`s to hide. Eg: to hide records with IDs 123 and 456, you'd
             specify `123,456`.
 
-            You could also use the Overrides feature to override search results based
-            on rules. Overrides are applied first, followed by `pinned_hits` and finally
+            You could also use the Curation feature to override search results based
+            on rules. Curations are applied first, followed by `pinned_hits` and finally
             `hidden_hits`.
           type: string
-      - name: override_tags
+      - name: curation_tags
         in: query
         schema:
           description: Comma separated list of tags to trigger the curations rules
@@ -754,6 +842,16 @@ paths:
             A list of custom fields that must be highlighted even if you don't query
             for them
           type: string
+      - name: rerank_hybrid_matches
+        in: query
+        schema:
+          type: boolean
+          description: >
+            When true, computes both text match and vector distance scores for all
+            matches in hybrid search. Documents found only through keyword search
+            will get a vector distance score, and documents found only through vector
+            search will get a text match score.
+          default: false
       - name: split_join_tokens
         in: query
         schema:
@@ -761,7 +859,7 @@ paths:
             Treat space as typo: search for q=basket ball if q=basketball is not found
             or vice-versa. Splitting/joining of tokens will only be attempted if the
             original query produces no results. To always trigger this behavior, set
-            value to `always``. To disable, set value to `off`. Default is `fallback`.
+            value to `always`. To disable, set value to `off`. Default is `fallback`.
           type: string
       - name: pre_segmented_query
         in: query
@@ -780,14 +878,14 @@ paths:
             Search using a bunch of search parameters by setting this parameter to
             the name of the existing Preset.
           type: string
-      - name: enable_overrides
+      - name: enable_curations
         in: query
         schema:
           description: >
-            If you have some overrides defined but want to disable all of them during
-            query time, you can do that by setting this parameter to false
+            If you have some curation sets defined but want to disable all of them
+            during query time, you can do that by setting this parameter to false
           type: boolean
-          default: false
+          default: true
       - name: prioritize_exact_match
         in: query
         schema:
@@ -842,6 +940,14 @@ paths:
             Typesense will attempt to return results early if the cutoff time has
             elapsed. This is not a strict guarantee and facet computation is not bound
             by this parameter.
+          type: integer
+      - name: limit_hits
+        in: query
+        schema:
+          description: >
+            Maximum number of hits that can be fetched from the collection. page *
+            per_page should be less than this number for the search request to return
+            results.
           type: integer
       - name: use_cache
         in: query
@@ -911,6 +1017,28 @@ paths:
             Comma separated string of nested facet fields whose parent object should
             be returned in facet response.
           type: string
+      - name: facet_sample_percent
+        in: query
+        schema:
+          description: >
+            Percentage of hits that will be used to estimate facet counts. Default:
+            100.
+          type: integer
+      - name: facet_sample_threshold
+        in: query
+        schema:
+          description: >
+            Minimum number of hits above which the facet counts are sampled. Default:
+            0.
+          type: integer
+      - name: facet_sample_slope
+        in: query
+        schema:
+          description: >
+            Controls how steeply facet_sample_percent falls as the collection grows.
+            facet_sample_threshold should be non-zero for facet_sample_slope to be
+            effective. Default: 0.
+          type: number
       - name: voice_query
         in: query
         schema:
@@ -936,6 +1064,14 @@ paths:
             The Id of a previous conversation to continue, this tells Typesense to
             include prior context when communicating with the LLM.
           type: string
+      - name: diversity_lambda
+        in: query
+        schema:
+          description: >
+            Balances relevance against diversity when a matching curation rule diversifies
+            results: 1 ranks purely by relevance, 0 purely by diversity. Values outside
+            0 to 1 fall back to the default. Default: 0.5.
+          type: number
       responses:
         '200':
           description: Search results
@@ -1503,6 +1639,18 @@ paths:
         in: query
         schema:
           type: integer
+      - name: remote_embedding_timeout_ms
+        in: query
+        schema:
+          type: integer
+          description: "Timeout (in milliseconds) for fetching remote embeddings.
+            Default: 60000."
+      - name: remote_embedding_num_tries
+        in: query
+        schema:
+          type: integer
+          description: "Number of times to retry fetching remote embeddings. Default:
+            2."
       - name: return_doc
         in: query
         schema:
@@ -1567,6 +1715,18 @@ paths:
         in: path
         description: The Document ID
         required: true
+        schema:
+          type: string
+      - name: include_fields
+        in: query
+        description: Comma-separated list of fields from the document to include in
+          the response
+        schema:
+          type: string
+      - name: exclude_fields
+        in: query
+        description: Comma-separated list of fields from the document to exclude from
+          the response
         schema:
           type: string
       responses:
@@ -1650,6 +1810,13 @@ paths:
         required: true
         schema:
           type: string
+      - name: ignore_not_found
+        in: query
+        description: >
+          Respond 200 with `{"id": documentId}` instead of 404 when the document doesn't
+          exist.
+        schema:
+          type: boolean
       responses:
         '200':
           description: The document referenced by the ID was deleted
@@ -2165,6 +2332,23 @@ paths:
           description: A list of `string` fields that should be queried against. Multiple
             fields are separated with a comma.
           type: string
+      - name: nl_query
+        in: query
+        schema:
+          description: Whether to use natural language processing to parse the query.
+          type: boolean
+      - name: nl_model_id
+        in: query
+        schema:
+          description: The ID of the natural language model to use.
+          type: string
+      - name: nl_query_prompt_cache_ttl
+        in: query
+        schema:
+          description: >
+            How long (in seconds) the collection schema prompt sent to the natural
+            language model is cached. Default: 86400.
+          type: integer
       - name: query_by_weights
         in: query
         schema:
@@ -2221,6 +2405,21 @@ paths:
             results. Separate multiple conditions with &&.
           type: string
           example: "num_employees:>100 && country: [USA, UK]"
+      - name: enable_lazy_filter
+        in: query
+        schema:
+          description: >
+            Applies the filtering operation incrementally / lazily. Set this to true
+            when you are potentially filtering on large values but the tokens in the
+            query are expected to match very few documents. Default: false
+          type: boolean
+      - name: max_filter_by_candidates
+        in: query
+        schema:
+          description: Controls the number of similar words that Typesense considers
+            during fuzzy search on filter_by values. Useful for controlling prefix
+            matches like company_name:Acm*.
+          type: integer
       - name: sort_by
         in: query
         schema:
@@ -2249,6 +2448,12 @@ paths:
             faceting by `category`, you can set `facet_query=category:shoe` to return
             only facet values that contain the prefix "shoe".
           type: string
+      - name: facet_query_num_typos
+        in: query
+        schema:
+          description: >
+            Controls the fuzziness of the facet query filter. Default: 2.
+          type: integer
       - name: num_typos
         in: query
         schema:
@@ -2303,6 +2508,14 @@ paths:
             to false, will cause each document with a null value in the group_by field
             to not be grouped with other documents. Default: true
           type: boolean
+      - name: group_max_candidates
+        in: query
+        schema:
+          description: >
+            Overrides the behavior of group_by queries where found value is an approximation.
+            When group_max_candidates is passed, found will be accurate up until its
+            value.
+          type: integer
       - name: include_fields
         in: query
         schema:
@@ -2337,6 +2550,14 @@ paths:
           description: >
             The end tag used for the highlighted snippets. Default: `</mark>`
           type: string
+      - name: enable_highlight_v1
+        in: query
+        schema:
+          description: >
+            Flag for enabling/disabling the deprecated, old highlight structure in
+            the response. Default: true
+          type: boolean
+          default: true
       - name: snippet_threshold
         in: query
         schema:
@@ -2378,7 +2599,7 @@ paths:
           type: boolean
           description: >
             Whether the filter_by condition of the search query should be applicable
-            to curated results (override definitions, pinned hits, hidden hits, etc.).
+            to curated results (curation definitions, pinned hits, hidden hits, etc.).
             Default: false
       - name: enable_synonyms
         in: query
@@ -2387,6 +2608,12 @@ paths:
           description: >
             If you have some synonyms defined but want to disable all of them for
             a particular search query, set enable_synonyms to false. Default: true
+      - name: synonym_sets
+        in: query
+        schema:
+          type: string
+          description: List of synonym set names to associate with this search query
+          example: "synonym_set_1,synonym_set_2"
       - name: enable_analytics
         in: query
         schema:
@@ -2395,12 +2622,26 @@ paths:
             queries (for e.g. those originating from a test script).
           type: boolean
           default: true
+      - name: analytics_tag
+        in: query
+        schema:
+          description: >
+            A tag recorded with the analytics events this search query generates.
+          type: string
       - name: synonym_prefix
         in: query
         schema:
           type: boolean
           description: >
             Allow synonym resolution on word prefixes in the query. Default: false
+      - name: demote_synonym_match
+        in: query
+        schema:
+          type: boolean
+          description: >
+            When set to true, search results that matched via synonyms will be demoted
+            in ranking, appearing below results that have a direct match. Default:
+            false
       - name: synonym_num_typos
         in: query
         schema:
@@ -2418,8 +2659,8 @@ paths:
             Eg: to include a record with ID 123 at Position 1 and another record with
             ID 456 at Position 5, you'd specify `123:1,456:5`.
 
-            You could also use the Overrides feature to override search results based
-            on rules. Overrides are applied first, followed by `pinned_hits` and finally
+            You could also use the Curation feature to override search results based
+            on rules. Curations are applied first, followed by `pinned_hits` and finally
             `hidden_hits`.
           type: string
       - name: hidden_hits
@@ -2430,11 +2671,11 @@ paths:
             of `record_id`s to hide. Eg: to hide records with IDs 123 and 456, you'd
             specify `123,456`.
 
-            You could also use the Overrides feature to override search results based
-            on rules. Overrides are applied first, followed by `pinned_hits` and finally
+            You could also use the Curation feature to override search results based
+            on rules. Curations are applied first, followed by `pinned_hits` and finally
             `hidden_hits`.
           type: string
-      - name: override_tags
+      - name: curation_tags
         in: query
         schema:
           description: Comma separated list of tags to trigger the curations rules
@@ -2446,6 +2687,25 @@ paths:
           description: >
             A list of custom fields that must be highlighted even if you don't query
             for them
+          type: string
+      - name: rerank_hybrid_matches
+        in: query
+        schema:
+          type: boolean
+          description: >
+            When true, computes both text match and vector distance scores for all
+            matches in hybrid search. Documents found only through keyword search
+            will get a vector distance score, and documents found only through vector
+            search will get a text match score.
+          default: false
+      - name: split_join_tokens
+        in: query
+        schema:
+          description: >
+            Treat space as typo: search for q=basket ball if q=basketball is not found
+            or vice-versa. Splitting/joining of tokens will only be attempted if the
+            original query produces no results. To always trigger this behavior, set
+            value to `always`. To disable, set value to `off`. Default is `fallback`.
           type: string
       - name: pre_segmented_query
         in: query
@@ -2465,14 +2725,14 @@ paths:
             Search using a bunch of search parameters by setting this parameter to
             the name of the existing Preset.
           type: string
-      - name: enable_overrides
+      - name: enable_curations
         in: query
         schema:
           description: >
-            If you have some overrides defined but want to disable all of them during
-            query time, you can do that by setting this parameter to false
+            If you have some curation sets defined but want to disable all of them
+            during query time, you can do that by setting this parameter to false
           type: boolean
-          default: false
+          default: true
       - name: prioritize_exact_match
         in: query
         schema:
@@ -2481,6 +2741,13 @@ paths:
             the others
           type: boolean
           default: true
+      - name: max_candidates
+        in: query
+        schema:
+          description: >
+            Control the number of words that Typesense considers for typo and prefix
+            searching.
+          type: integer
       - name: prioritize_token_position
         in: query
         schema:
@@ -2520,6 +2787,14 @@ paths:
             Typesense will attempt to return results early if the cutoff time has
             elapsed. This is not a strict guarantee and facet computation is not bound
             by this parameter.
+          type: integer
+      - name: limit_hits
+        in: query
+        schema:
+          description: >
+            Maximum number of hits that can be fetched from the collection. page *
+            per_page should be less than this number for the search request to return
+            results.
           type: integer
       - name: use_cache
         in: query
@@ -2589,6 +2864,28 @@ paths:
             Comma separated string of nested facet fields whose parent object should
             be returned in facet response.
           type: string
+      - name: facet_sample_percent
+        in: query
+        schema:
+          description: >
+            Percentage of hits that will be used to estimate facet counts. Default:
+            100.
+          type: integer
+      - name: facet_sample_threshold
+        in: query
+        schema:
+          description: >
+            Minimum number of hits above which the facet counts are sampled. Default:
+            0.
+          type: integer
+      - name: facet_sample_slope
+        in: query
+        schema:
+          description: >
+            Controls how steeply facet_sample_percent falls as the collection grows.
+            facet_sample_threshold should be non-zero for facet_sample_slope to be
+            effective. Default: 0.
+          type: number
       - name: voice_query
         in: query
         schema:
@@ -2614,6 +2911,45 @@ paths:
             The Id of a previous conversation to continue, this tells Typesense to
             include prior context when communicating with the LLM.
           type: string
+      - name: conversation_stream
+        in: query
+        schema:
+          description: >
+            When `conversation` is true, streams the response as server-sent events.
+            Only read from the query string.
+          type: boolean
+      - name: collection
+        in: query
+        schema:
+          description: >
+            The collection to search in. In the query string, it applies to each search
+            that doesn't name its own.
+          type: string
+      - name: limit_multi_searches
+        in: query
+        schema:
+          description: >
+            Maximum number of searches the request may contain. A value embedded in
+            a scoped API key overrides it. Only read from the query string. Default:
+            50.
+          type: integer
+      - name: validate_field_names
+        in: query
+        schema:
+          description: >
+            Controls whether Typesense should validate if the fields exist in the
+            schema. When set to false, Typesense will not throw an error if a field
+            is missing. This is useful for programmatic grouping where not all fields
+            may exist.
+          type: boolean
+      - name: diversity_lambda
+        in: query
+        schema:
+          description: >
+            Balances relevance against diversity when a matching curation rule diversifies
+            results: 1 ranks purely by relevance, 0 purely by diversity. Values outside
+            0 to 1 fall back to the default. Default: 0.5.
+          type: number
       requestBody:
         content:
           application/json:
@@ -3409,6 +3745,11 @@ components:
             minLength: 1
             maxLength: 1
           default: []
+        curation_sets:
+          type: array
+          description: List of curation set names to associate with this collection
+          items:
+            type: string
         voice_query_model:
           $ref: "#/components/schemas/VoiceQueryModelCollectionConfig"
         metadata:
@@ -3417,9 +3758,8 @@ components:
             Optional details about the collection, e.g., when it was created, who
             created it etc.
     CollectionUpdateSchema:
-      required:
-      - fields
       type: object
+      minProperties: 1
       properties:
         fields:
           type: array
@@ -3442,6 +3782,11 @@ components:
           items:
             type: string
             example: "synonym_set_1"
+        curation_sets:
+          type: array
+          description: List of curation set names to associate with this collection
+          items:
+            type: string
         metadata:
           type: object
           description: >
@@ -3508,9 +3853,29 @@ components:
           description: >
             Allow documents to be indexed successfully even when the referenced document
             doesn't exist yet.
+        cascade_delete:
+          type: boolean
+          description: >
+            Delete this document once every document it references is deleted. Can
+            only be false on a `reference` field with `async_reference` set to true.
+            Default: true.
         num_dim:
           type: integer
           example: 256
+        hnsw_params:
+          type: object
+          description: Parameters of the HNSW index built for a vector field.
+          properties:
+            ef_construction:
+              type: integer
+              minimum: 1
+              description: "Size of the candidate list while building the index. Default:
+                200."
+            M:
+              type: integer
+              minimum: 1
+              description: "Number of connections each node keeps in the index. Default:
+                16."
         drop:
           type: boolean
           example: true
@@ -3537,6 +3902,12 @@ components:
           type: string
           description: Name of the stemming dictionary to use for this field
           example: irregular-plurals
+        truncate_len:
+          type: integer
+          minimum: 0
+          description: >
+            String tokens longer than this many characters are truncated when indexed
+            and filtered. 0 disables truncation. Default: 100.
         token_separators:
           type: array
           description: >
@@ -3587,6 +3958,33 @@ components:
                   type: string
                 project_id:
                   type: string
+                region:
+                  type: string
+                  description: "GCP region of the Vertex AI model. Default: `us-central1`."
+                service_account:
+                  type: object
+                  description: >
+                    GCP service account credentials, used instead of `access_token`,
+                    `refresh_token`, `client_id` and `client_secret`.
+                  required:
+                  - client_email
+                  - private_key
+                  properties:
+                    client_email:
+                      type: string
+                    private_key:
+                      type: string
+                    token_uri:
+                      type: string
+                      description: "Default: `https://oauth2.googleapis.com/token`."
+                document_task:
+                  type: string
+                  description: "GCP task type used when embedding documents. Default:
+                    `RETRIEVAL_DOCUMENT`."
+                query_task:
+                  type: string
+                  description: "GCP task type used when embedding queries. Default:
+                    `RETRIEVAL_QUERY`."
                 indexing_prefix:
                   type: string
                 query_prefix:
@@ -3687,6 +4085,8 @@ components:
       - per_page
       properties:
         collection_name:
+          type: string
+        first_q:
           type: string
         q:
           type: string
@@ -3959,6 +4359,11 @@ components:
         expires_at:
           type: integer
           format: int64
+        autodelete:
+          type: boolean
+          description: >
+            Delete the key once it has expired, instead of keeping it. Expired keys
+            are purged hourly. Default: false.
     ApiKey:
       allOf:
       - $ref: "#/components/schemas/ApiKeySchema"
@@ -4028,12 +4433,24 @@ components:
           description: A list of `string` fields that should be queried against. Multiple
             fields are separated with a comma.
           type: string
+        validate_field_names:
+          description: >
+            Controls whether Typesense should validate if the fields exist in the
+            schema. When set to false, Typesense will not throw an error if a field
+            is missing. This is useful for programmatic grouping where not all fields
+            may exist.
+          type: boolean
         nl_query:
           description: Whether to use natural language processing to parse the query.
           type: boolean
         nl_model_id:
           description: The ID of the natural language model to use.
           type: string
+        nl_query_prompt_cache_ttl:
+          description: >
+            How long (in seconds) the collection schema prompt sent to the natural
+            language model is cached. Default: 86400.
+          type: integer
         query_by_weights:
           description: The relative weight to give each `query_by` field when ranking
             results. This can be used to boost fields in priority, when looking for
@@ -4076,6 +4493,12 @@ components:
             results. Separate multiple conditions with &&.
           type: string
           example: "num_employees:>100 && country: [USA, UK]"
+        enable_lazy_filter:
+          description: >
+            Applies the filtering operation incrementally / lazily. Set this to true
+            when you are potentially filtering on large values but the tokens in the
+            query are expected to match very few documents. Default: false
+          type: boolean
         max_filter_by_candidates:
           description: Controls the number of similar words that Typesense considers
             during fuzzy search on filter_by values. Useful for controlling prefix
@@ -4102,6 +4525,10 @@ components:
             faceting by `category`, you can set `facet_query=category:shoe` to return
             only facet values that contain the prefix "shoe".
           type: string
+        facet_query_num_typos:
+          description: >
+            Controls the fuzziness of the facet query filter. Default: 2.
+          type: integer
         num_typos:
           description: >
             The number of typographical errors (1 or 2) that would be tolerated. Default:
@@ -4140,6 +4567,12 @@ components:
             to false, will cause each document with a null value in the group_by field
             to not be grouped with other documents. Default: true
           type: boolean
+        group_max_candidates:
+          description: >
+            Overrides the behavior of group_by queries where found value is an approximation.
+            When group_max_candidates is passed, found will be accurate up until its
+            value.
+          type: integer
         include_fields:
           description: List of fields from the document to include in the search result
           type: string
@@ -4174,6 +4607,10 @@ components:
             queries (for e.g. those originating from a test script).
           type: boolean
           default: true
+        analytics_tag:
+          description: >
+            A tag recorded with the analytics events this search query generates.
+          type: string
         snippet_threshold:
           description: >
             Field values under this length will be fully highlighted, instead of showing
@@ -4207,7 +4644,7 @@ components:
           type: boolean
           description: >
             Whether the filter_by condition of the search query should be applicable
-            to curated results (override definitions, pinned hits, hidden hits, etc.).
+            to curated results (curation definitions, pinned hits, hidden hits, etc.).
             Default: false
         enable_synonyms:
           type: boolean
@@ -4218,6 +4655,12 @@ components:
           type: boolean
           description: >
             Allow synonym resolution on word prefixes in the query. Default: false
+        demote_synonym_match:
+          type: boolean
+          description: >
+            When set to true, search results that matched via synonyms will be demoted
+            in ranking, appearing below results that have a direct match. Default:
+            false
         synonym_num_typos:
           type: integer
           description: >
@@ -4231,8 +4674,8 @@ components:
             Eg: to include a record with ID 123 at Position 1 and another record with
             ID 456 at Position 5, you'd specify `123:1,456:5`.
 
-            You could also use the Overrides feature to override search results based
-            on rules. Overrides are applied first, followed by `pinned_hits` and finally
+            You could also use the Curation feature to override search results based
+            on rules. Curations are applied first, followed by `pinned_hits` and finally
             `hidden_hits`.
           type: string
         hidden_hits:
@@ -4241,11 +4684,11 @@ components:
             of `record_id`s to hide. Eg: to hide records with IDs 123 and 456, you'd
             specify `123,456`.
 
-            You could also use the Overrides feature to override search results based
-            on rules. Overrides are applied first, followed by `pinned_hits` and finally
+            You could also use the Curation feature to override search results based
+            on rules. Curations are applied first, followed by `pinned_hits` and finally
             `hidden_hits`.
           type: string
-        override_tags:
+        curation_tags:
           description: Comma separated list of tags to trigger the curations rules
             that match the tags.
           type: string
@@ -4254,12 +4697,20 @@ components:
             A list of custom fields that must be highlighted even if you don't query
             for them
           type: string
+        rerank_hybrid_matches:
+          type: boolean
+          description: >
+            When true, computes both text match and vector distance scores for all
+            matches in hybrid search. Documents found only through keyword search
+            will get a vector distance score, and documents found only through vector
+            search will get a text match score.
+          default: false
         split_join_tokens:
           description: >
             Treat space as typo: search for q=basket ball if q=basketball is not found
             or vice-versa. Splitting/joining of tokens will only be attempted if the
             original query produces no results. To always trigger this behavior, set
-            value to `always``. To disable, set value to `off`. Default is `fallback`.
+            value to `always`. To disable, set value to `off`. Default is `fallback`.
           type: string
         pre_segmented_query:
           description: >
@@ -4274,12 +4725,12 @@ components:
             Search using a bunch of search parameters by setting this parameter to
             the name of the existing Preset.
           type: string
-        enable_overrides:
+        enable_curations:
           description: >
-            If you have some overrides defined but want to disable all of them during
-            query time, you can do that by setting this parameter to false
+            If you have some curation sets defined but want to disable all of them
+            during query time, you can do that by setting this parameter to false
           type: boolean
-          default: false
+          default: true
         prioritize_exact_match:
           description: >
             Set this parameter to true to ensure that an exact match is ranked above
@@ -4320,6 +4771,12 @@ components:
             Typesense will attempt to return results early if the cutoff time has
             elapsed. This is not a strict guarantee and facet computation is not bound
             by this parameter.
+          type: integer
+        limit_hits:
+          description: >
+            Maximum number of hits that can be fetched from the collection. page *
+            per_page should be less than this number for the search request to return
+            results.
           type: integer
         use_cache:
           description: >
@@ -4369,6 +4826,22 @@ components:
             Comma separated string of nested facet fields whose parent object should
             be returned in facet response.
           type: string
+        facet_sample_percent:
+          description: >
+            Percentage of hits that will be used to estimate facet counts. Default:
+            100.
+          type: integer
+        facet_sample_threshold:
+          description: >
+            Minimum number of hits above which the facet counts are sampled. Default:
+            0.
+          type: integer
+        facet_sample_slope:
+          description: >
+            Controls how steeply facet_sample_percent falls as the collection grows.
+            facet_sample_threshold should be non-zero for facet_sample_slope to be
+            effective. Default: 0.
+          type: number
         voice_query:
           description: >
             The base64 encoded audio file in 16 khz 16-bit WAV format.
@@ -4386,6 +4859,12 @@ components:
             The Id of a previous conversation to continue, this tells Typesense to
             include prior context when communicating with the LLM.
           type: string
+        diversity_lambda:
+          description: >
+            Balances relevance against diversity when a matching curation rule diversifies
+            results: 1 ranks purely by relevance, 0 purely by diversity. Values outside
+            0 to 1 fall back to the default. Default: 0.5.
+          type: number
     MultiSearchParameters:
       description: >
         Parameters for the multi search API.
@@ -4400,6 +4879,17 @@ components:
           description: A list of `string` fields that should be queried against. Multiple
             fields are separated with a comma.
           type: string
+        nl_query:
+          description: Whether to use natural language processing to parse the query.
+          type: boolean
+        nl_model_id:
+          description: The ID of the natural language model to use.
+          type: string
+        nl_query_prompt_cache_ttl:
+          description: >
+            How long (in seconds) the collection schema prompt sent to the natural
+            language model is cached. Default: 86400.
+          type: integer
         query_by_weights:
           description: The relative weight to give each `query_by` field when ranking
             results. This can be used to boost fields in priority, when looking for
@@ -4442,6 +4932,17 @@ components:
             results. Separate multiple conditions with &&.
           type: string
           example: "num_employees:>100 && country: [USA, UK]"
+        enable_lazy_filter:
+          description: >
+            Applies the filtering operation incrementally / lazily. Set this to true
+            when you are potentially filtering on large values but the tokens in the
+            query are expected to match very few documents. Default: false
+          type: boolean
+        max_filter_by_candidates:
+          description: Controls the number of similar words that Typesense considers
+            during fuzzy search on filter_by values. Useful for controlling prefix
+            matches like company_name:Acm*.
+          type: integer
         sort_by:
           description: A list of numerical fields and their corresponding sort orders
             that will be used for ordering your results. Up to 3 sort fields can be
@@ -4462,6 +4963,10 @@ components:
             faceting by `category`, you can set `facet_query=category:shoe` to return
             only facet values that contain the prefix "shoe".
           type: string
+        facet_query_num_typos:
+          description: >
+            Controls the fuzziness of the facet query filter. Default: 2.
+          type: integer
         num_typos:
           description: >
             The number of typographical errors (1 or 2) that would be tolerated. Default:
@@ -4500,6 +5005,12 @@ components:
             to false, will cause each document with a null value in the group_by field
             to not be grouped with other documents. Default: true
           type: boolean
+        group_max_candidates:
+          description: >
+            Overrides the behavior of group_by queries where found value is an approximation.
+            When group_max_candidates is passed, found will be accurate up until its
+            value.
+          type: integer
         include_fields:
           description: List of fields from the document to include in the search result
           type: string
@@ -4522,6 +5033,12 @@ components:
           description: >
             The end tag used for the highlighted snippets. Default: `</mark>`
           type: string
+        enable_highlight_v1:
+          description: >
+            Flag for enabling/disabling the deprecated, old highlight structure in
+            the response. Default: true
+          type: boolean
+          default: true
         snippet_threshold:
           description: >
             Field values under this length will be fully highlighted, instead of showing
@@ -4551,23 +5068,37 @@ components:
           type: boolean
           description: >
             Whether the filter_by condition of the search query should be applicable
-            to curated results (override definitions, pinned hits, hidden hits, etc.).
+            to curated results (curation definitions, pinned hits, hidden hits, etc.).
             Default: false
         enable_synonyms:
           type: boolean
           description: >
             If you have some synonyms defined but want to disable all of them for
             a particular search query, set enable_synonyms to false. Default: true
+        synonym_sets:
+          type: string
+          description: List of synonym set names to associate with this search query
+          example: "synonym_set_1,synonym_set_2"
         enable_analytics:
           description: >
             Flag for enabling/disabling analytics aggregation for specific search
             queries (for e.g. those originating from a test script).
           type: boolean
           default: true
+        analytics_tag:
+          description: >
+            A tag recorded with the analytics events this search query generates.
+          type: string
         synonym_prefix:
           type: boolean
           description: >
             Allow synonym resolution on word prefixes in the query. Default: false
+        demote_synonym_match:
+          type: boolean
+          description: >
+            When set to true, search results that matched via synonyms will be demoted
+            in ranking, appearing below results that have a direct match. Default:
+            false
         synonym_num_typos:
           type: integer
           description: >
@@ -4581,8 +5112,8 @@ components:
             Eg: to include a record with ID 123 at Position 1 and another record with
             ID 456 at Position 5, you'd specify `123:1,456:5`.
 
-            You could also use the Overrides feature to override search results based
-            on rules. Overrides are applied first, followed by `pinned_hits` and finally
+            You could also use the Curation feature to override search results based
+            on rules. Curations are applied first, followed by `pinned_hits` and finally
             `hidden_hits`.
           type: string
         hidden_hits:
@@ -4591,11 +5122,11 @@ components:
             of `record_id`s to hide. Eg: to hide records with IDs 123 and 456, you'd
             specify `123,456`.
 
-            You could also use the Overrides feature to override search results based
-            on rules. Overrides are applied first, followed by `pinned_hits` and finally
+            You could also use the Curation feature to override search results based
+            on rules. Curations are applied first, followed by `pinned_hits` and finally
             `hidden_hits`.
           type: string
-        override_tags:
+        curation_tags:
           description: Comma separated list of tags to trigger the curations rules
             that match the tags.
           type: string
@@ -4603,6 +5134,21 @@ components:
           description: >
             A list of custom fields that must be highlighted even if you don't query
             for them
+          type: string
+        rerank_hybrid_matches:
+          type: boolean
+          description: >
+            When true, computes both text match and vector distance scores for all
+            matches in hybrid search. Documents found only through keyword search
+            will get a vector distance score, and documents found only through vector
+            search will get a text match score.
+          default: false
+        split_join_tokens:
+          description: >
+            Treat space as typo: search for q=basket ball if q=basketball is not found
+            or vice-versa. Splitting/joining of tokens will only be attempted if the
+            original query produces no results. To always trigger this behavior, set
+            value to `always`. To disable, set value to `off`. Default is `fallback`.
           type: string
         pre_segmented_query:
           description: >
@@ -4618,18 +5164,23 @@ components:
             Search using a bunch of search parameters by setting this parameter to
             the name of the existing Preset.
           type: string
-        enable_overrides:
+        enable_curations:
           description: >
-            If you have some overrides defined but want to disable all of them during
-            query time, you can do that by setting this parameter to false
+            If you have some curation sets defined but want to disable all of them
+            during query time, you can do that by setting this parameter to false
           type: boolean
-          default: false
+          default: true
         prioritize_exact_match:
           description: >
             Set this parameter to true to ensure that an exact match is ranked above
             the others
           type: boolean
           default: true
+        max_candidates:
+          description: >
+            Control the number of words that Typesense considers for typo and prefix
+            searching.
+          type: integer
         prioritize_token_position:
           description: >
             Make Typesense prioritize documents where the query words appear earlier
@@ -4659,6 +5210,12 @@ components:
             Typesense will attempt to return results early if the cutoff time has
             elapsed. This is not a strict guarantee and facet computation is not bound
             by this parameter.
+          type: integer
+        limit_hits:
+          description: >
+            Maximum number of hits that can be fetched from the collection. page *
+            per_page should be less than this number for the search request to return
+            results.
           type: integer
         use_cache:
           description: >
@@ -4708,6 +5265,22 @@ components:
             Comma separated string of nested facet fields whose parent object should
             be returned in facet response.
           type: string
+        facet_sample_percent:
+          description: >
+            Percentage of hits that will be used to estimate facet counts. Default:
+            100.
+          type: integer
+        facet_sample_threshold:
+          description: >
+            Minimum number of hits above which the facet counts are sampled. Default:
+            0.
+          type: integer
+        facet_sample_slope:
+          description: >
+            Controls how steeply facet_sample_percent falls as the collection grows.
+            facet_sample_threshold should be non-zero for facet_sample_slope to be
+            effective. Default: 0.
+          type: number
         voice_query:
           description: >
             The base64 encoded audio file in 16 khz 16-bit WAV format.
@@ -4725,6 +5298,35 @@ components:
             The Id of a previous conversation to continue, this tells Typesense to
             include prior context when communicating with the LLM.
           type: string
+        conversation_stream:
+          description: >
+            When `conversation` is true, streams the response as server-sent events.
+            Only read from the query string.
+          type: boolean
+        collection:
+          description: >
+            The collection to search in. In the query string, it applies to each search
+            that doesn't name its own.
+          type: string
+        limit_multi_searches:
+          description: >
+            Maximum number of searches the request may contain. A value embedded in
+            a scoped API key overrides it. Only read from the query string. Default:
+            50.
+          type: integer
+        validate_field_names:
+          description: >
+            Controls whether Typesense should validate if the fields exist in the
+            schema. When set to false, Typesense will not throw an error if a field
+            is missing. This is useful for programmatic grouping where not all fields
+            may exist.
+          type: boolean
+        diversity_lambda:
+          description: >
+            Balances relevance against diversity when a matching curation rule diversifies
+            results: 1 ranks purely by relevance, 0 purely by diversity. Values outside
+            0 to 1 fall back to the default. Default: 0.5.
+          type: number
     MultiSearchSearchesParameter:
       type: object
       required:
@@ -4735,6 +5337,12 @@ components:
           default: false
           description: When true, merges the search results from each search query
             into a single ordered set of hits.
+        remove_duplicates:
+          type: boolean
+          default: true
+          description: >
+            When `union` is true, keeps only the highest-ranked hit of a document
+            that more than one search returns. Ignored when the searches use `group_by`.
         searches:
           type: array
           items:
@@ -4744,22 +5352,10 @@ components:
       - $ref: "#/components/schemas/MultiSearchParameters"
       - type: object
         properties:
-          collection:
-            type: string
-            description: >
-              The collection to search in.
           x-typesense-api-key:
             type: string
             description: A separate search API key for each search within a multi_search
               request
-          rerank_hybrid_matches:
-            type: boolean
-            description: >
-              When true, computes both text match and vector distance scores for all
-              matches in hybrid search. Documents found only through keyword search
-              will get a vector distance score, and documents found only through vector
-              search will get a text match score.
-            default: false
     FacetCounts:
       type: object
       properties:
@@ -4778,6 +5374,8 @@ components:
                 type: object
         field_name:
           type: string
+        sampled:
+          type: boolean
         stats:
           type: object
           properties:
@@ -4906,10 +5504,22 @@ components:
       - log
     AnalyticsRuleUpdate:
       type: object
-      description: Fields allowed to update on an analytics rule
+      description: >
+        Fields allowed to update on an analytics rule. When no rule has this name,
+        the rule is created, and `type`, `collection` and `event_type` are required.
       properties:
         name:
           type: string
+        type:
+          $ref: "#/components/schemas/AnalyticsRuleType"
+        collection:
+          type: string
+          description: Required when creating the rule. Can't be changed on an existing
+            rule.
+        event_type:
+          type: string
+          description: Required when creating the rule. Can't be changed on an existing
+            rule.
         rule_tag:
           type: string
         params:
@@ -5160,6 +5770,18 @@ components:
         vllm_url:
           description: URL of vLLM service
           type: string
+        openai_url:
+          description: "Base URL of an OpenAI-compatible service, for `openai/` models.
+            Default: `https://api.openai.com`."
+          type: string
+        openai_path:
+          description: "Path of the chat completions endpoint under `openai_url`.
+            Default: `/v1/chat/completions`."
+          type: string
+        url:
+          description: Endpoint URL of the Azure OpenAI deployment. Required for `azure/`
+            models.
+          type: string
     ConversationModelSchema:
       allOf:
       - $ref: '#/components/schemas/ConversationModelCreateSchema'
@@ -5210,6 +5832,10 @@ components:
         api_url:
           type: string
           description: Custom API URL for the NL model service
+        url:
+          type: string
+          description: Endpoint URL of the Azure OpenAI deployment. Required for `azure/`
+            models.
         max_bytes:
           type: integer
           description: Maximum number of bytes to process
@@ -5248,6 +5874,22 @@ components:
         client_secret:
           type: string
           description: Client secret for GCP Vertex AI
+        service_account:
+          type: object
+          description: >
+            GCP service account credentials for Vertex AI, used instead of `access_token`,
+            `refresh_token`, `client_id` and `client_secret`.
+          required:
+          - client_email
+          - private_key
+          properties:
+            client_email:
+              type: string
+            private_key:
+              type: string
+            token_uri:
+              type: string
+              description: "Default: `https://oauth2.googleapis.com/token`."
         region:
           type: string
           description: Region for GCP Vertex AI
@@ -5437,6 +6079,38 @@ components:
         id:
           type: string
           description: ID of the curation item
+        diversity:
+          type: object
+          description: >
+            Diversifies the top hits of search queries that match the curation rule,
+            by penalising hits similar to those ranked above them. An empty object
+            turns diversification off. The search param `diversity_lambda` tunes it.
+          properties:
+            similarity_metric:
+              type: array
+              minItems: 1
+              description: The measures that are combined to score how similar two
+                hits are.
+              items:
+                type: object
+                required:
+                - field
+                - method
+                properties:
+                  field:
+                    type: string
+                    description: The field to compare.
+                  method:
+                    type: string
+                    enum:
+                    - equality
+                    - jaccard
+                    - vector_distance
+                    description: How the field's values are compared (case-insensitive).
+                  weight:
+                    type: number
+                    description: "Weight of this measure in the combined similarity.
+                      Default: 1."
     CurationItemSchema:
       allOf:
       - $ref: '#/components/schemas/CurationItemCreateSchema'
@@ -5494,6 +6168,21 @@ components:
             Indicates that the curation should apply when the filter_by parameter
             in a search query exactly matches the string specified here (including
             backticks, spaces, brackets, etc).
+        synonyms:
+          type: boolean
+          description: >
+            Also match search queries that match `query` through synonyms. Default:
+            false.
+        stem:
+          type: boolean
+          description: >
+            Stem both the rule's `query` and the search query before matching them.
+            Default: false.
+        stemming_dictionary:
+          type: string
+          description: >
+            Name of the stemming dictionary to stem with. Only used when `stem` is
+            true.
     CurationInclude:
       type: object
       required:
@@ -5558,6 +6247,14 @@ components:
             you can use the return_id parameter.
         remote_embedding_batch_size:
           type: integer
+        remote_embedding_timeout_ms:
+          type: integer
+          description: "Timeout (in milliseconds) for fetching remote embeddings.
+            Default: 60000."
+        remote_embedding_num_tries:
+          type: integer
+          description: "Number of times to retry fetching remote embeddings. Default:
+            2."
         return_doc:
           type: boolean
         action:

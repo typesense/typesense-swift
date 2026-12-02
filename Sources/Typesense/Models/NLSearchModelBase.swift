@@ -18,6 +18,8 @@ public struct NLSearchModelBase: Codable {
     public var apiKey: String?
     /** Custom API URL for the NL model service */
     public var apiUrl: String?
+    /** Endpoint URL of the Azure OpenAI deployment. Required for `azure/` models. */
+    public var url: String?
     /** Maximum number of bytes to process */
     public var maxBytes: Int?
     /** Temperature parameter for the NL model */
@@ -42,6 +44,7 @@ public struct NLSearchModelBase: Codable {
     public var clientId: String?
     /** Client secret for GCP Vertex AI */
     public var clientSecret: String?
+    public var serviceAccount: NLSearchModelBaseServiceAccount?
     /** Region for GCP Vertex AI */
     public var region: String?
     /** Maximum output tokens for GCP Vertex AI */
@@ -49,10 +52,11 @@ public struct NLSearchModelBase: Codable {
     /** Account ID for Cloudflare-specific models */
     public var accountId: String?
 
-    public init(modelName: String? = nil, apiKey: String? = nil, apiUrl: String? = nil, maxBytes: Int? = nil, temperature: Double? = nil, systemPrompt: String? = nil, topP: Double? = nil, topK: Int? = nil, stopSequences: [String]? = nil, apiVersion: String? = nil, projectId: String? = nil, accessToken: String? = nil, refreshToken: String? = nil, clientId: String? = nil, clientSecret: String? = nil, region: String? = nil, maxOutputTokens: Int? = nil, accountId: String? = nil) {
+    public init(modelName: String? = nil, apiKey: String? = nil, apiUrl: String? = nil, url: String? = nil, maxBytes: Int? = nil, temperature: Double? = nil, systemPrompt: String? = nil, topP: Double? = nil, topK: Int? = nil, stopSequences: [String]? = nil, apiVersion: String? = nil, projectId: String? = nil, accessToken: String? = nil, refreshToken: String? = nil, clientId: String? = nil, clientSecret: String? = nil, serviceAccount: NLSearchModelBaseServiceAccount? = nil, region: String? = nil, maxOutputTokens: Int? = nil, accountId: String? = nil) {
         self.modelName = modelName
         self.apiKey = apiKey
         self.apiUrl = apiUrl
+        self.url = url
         self.maxBytes = maxBytes
         self.temperature = temperature
         self.systemPrompt = systemPrompt
@@ -65,6 +69,7 @@ public struct NLSearchModelBase: Codable {
         self.refreshToken = refreshToken
         self.clientId = clientId
         self.clientSecret = clientSecret
+        self.serviceAccount = serviceAccount
         self.region = region
         self.maxOutputTokens = maxOutputTokens
         self.accountId = accountId
@@ -74,6 +79,7 @@ public struct NLSearchModelBase: Codable {
         case modelName = "model_name"
         case apiKey = "api_key"
         case apiUrl = "api_url"
+        case url
         case maxBytes = "max_bytes"
         case temperature
         case systemPrompt = "system_prompt"
@@ -86,6 +92,7 @@ public struct NLSearchModelBase: Codable {
         case refreshToken = "refresh_token"
         case clientId = "client_id"
         case clientSecret = "client_secret"
+        case serviceAccount = "service_account"
         case region
         case maxOutputTokens = "max_output_tokens"
         case accountId = "account_id"
@@ -98,6 +105,7 @@ public struct NLSearchModelBase: Codable {
         try container.encodeIfPresent(modelName, forKey: .modelName)
         try container.encodeIfPresent(apiKey, forKey: .apiKey)
         try container.encodeIfPresent(apiUrl, forKey: .apiUrl)
+        try container.encodeIfPresent(url, forKey: .url)
         try container.encodeIfPresent(maxBytes, forKey: .maxBytes)
         try container.encodeIfPresent(temperature, forKey: .temperature)
         try container.encodeIfPresent(systemPrompt, forKey: .systemPrompt)
@@ -110,6 +118,7 @@ public struct NLSearchModelBase: Codable {
         try container.encodeIfPresent(refreshToken, forKey: .refreshToken)
         try container.encodeIfPresent(clientId, forKey: .clientId)
         try container.encodeIfPresent(clientSecret, forKey: .clientSecret)
+        try container.encodeIfPresent(serviceAccount, forKey: .serviceAccount)
         try container.encodeIfPresent(region, forKey: .region)
         try container.encodeIfPresent(maxOutputTokens, forKey: .maxOutputTokens)
         try container.encodeIfPresent(accountId, forKey: .accountId)

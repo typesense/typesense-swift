@@ -16,14 +16,20 @@ public struct ImportDocumentsParameters: Codable {
     /** Returning the id of the imported documents. If you want the import response to return the ingested document's id in the response, you can use the return_id parameter. */
     public var returnId: Bool?
     public var remoteEmbeddingBatchSize: Int?
+    /** Timeout (in milliseconds) for fetching remote embeddings. Default: 60000. */
+    public var remoteEmbeddingTimeoutMs: Int?
+    /** Number of times to retry fetching remote embeddings. Default: 2. */
+    public var remoteEmbeddingNumTries: Int?
     public var returnDoc: Bool?
     public var action: IndexAction?
     public var dirtyValues: DirtyValues?
 
-    public init(batchSize: Int? = nil, returnId: Bool? = nil, remoteEmbeddingBatchSize: Int? = nil, returnDoc: Bool? = nil, action: IndexAction? = nil, dirtyValues: DirtyValues? = nil) {
+    public init(batchSize: Int? = nil, returnId: Bool? = nil, remoteEmbeddingBatchSize: Int? = nil, remoteEmbeddingTimeoutMs: Int? = nil, remoteEmbeddingNumTries: Int? = nil, returnDoc: Bool? = nil, action: IndexAction? = nil, dirtyValues: DirtyValues? = nil) {
         self.batchSize = batchSize
         self.returnId = returnId
         self.remoteEmbeddingBatchSize = remoteEmbeddingBatchSize
+        self.remoteEmbeddingTimeoutMs = remoteEmbeddingTimeoutMs
+        self.remoteEmbeddingNumTries = remoteEmbeddingNumTries
         self.returnDoc = returnDoc
         self.action = action
         self.dirtyValues = dirtyValues
@@ -33,6 +39,8 @@ public struct ImportDocumentsParameters: Codable {
         case batchSize = "batch_size"
         case returnId = "return_id"
         case remoteEmbeddingBatchSize = "remote_embedding_batch_size"
+        case remoteEmbeddingTimeoutMs = "remote_embedding_timeout_ms"
+        case remoteEmbeddingNumTries = "remote_embedding_num_tries"
         case returnDoc = "return_doc"
         case action
         case dirtyValues = "dirty_values"
@@ -45,6 +53,8 @@ public struct ImportDocumentsParameters: Codable {
         try container.encodeIfPresent(batchSize, forKey: .batchSize)
         try container.encodeIfPresent(returnId, forKey: .returnId)
         try container.encodeIfPresent(remoteEmbeddingBatchSize, forKey: .remoteEmbeddingBatchSize)
+        try container.encodeIfPresent(remoteEmbeddingTimeoutMs, forKey: .remoteEmbeddingTimeoutMs)
+        try container.encodeIfPresent(remoteEmbeddingNumTries, forKey: .remoteEmbeddingNumTries)
         try container.encodeIfPresent(returnDoc, forKey: .returnDoc)
         try container.encodeIfPresent(action, forKey: .action)
         try container.encodeIfPresent(dirtyValues, forKey: .dirtyValues)

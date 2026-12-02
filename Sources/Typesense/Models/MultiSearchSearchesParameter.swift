@@ -14,15 +14,19 @@ public struct MultiSearchSearchesParameter: Codable {
 
     /** When true, merges the search results from each search query into a single ordered set of hits. */
     public var union: Bool? = false
+    /** When `union` is true, keeps only the highest-ranked hit of a document that more than one search returns. Ignored when the searches use `group_by`.  */
+    public var removeDuplicates: Bool? = true
     public var searches: [MultiSearchCollectionParameters]
 
-    public init(searches: [MultiSearchCollectionParameters], union: Bool? = false) {
+    public init(searches: [MultiSearchCollectionParameters], union: Bool? = false, removeDuplicates: Bool? = true) {
         self.union = union
+        self.removeDuplicates = removeDuplicates
         self.searches = searches
     }
 
     public enum CodingKeys: String, CodingKey, CaseIterable {
         case union
+        case removeDuplicates = "remove_duplicates"
         case searches
     }
 
@@ -31,6 +35,7 @@ public struct MultiSearchSearchesParameter: Codable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodeIfPresent(union, forKey: .union)
+        try container.encodeIfPresent(removeDuplicates, forKey: .removeDuplicates)
         try container.encode(searches, forKey: .searches)
     }
 }

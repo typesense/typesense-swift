@@ -14,17 +14,20 @@ public struct FacetCounts: Codable {
 
     public var counts: [FacetCountsCountsInner]?
     public var fieldName: String?
+    public var sampled: Bool?
     public var stats: FacetCountsStats?
 
-    public init(counts: [FacetCountsCountsInner]? = nil, fieldName: String? = nil, stats: FacetCountsStats? = nil) {
+    public init(counts: [FacetCountsCountsInner]? = nil, fieldName: String? = nil, sampled: Bool? = nil, stats: FacetCountsStats? = nil) {
         self.counts = counts
         self.fieldName = fieldName
+        self.sampled = sampled
         self.stats = stats
     }
 
     public enum CodingKeys: String, CodingKey, CaseIterable {
         case counts
         case fieldName = "field_name"
+        case sampled
         case stats
     }
 
@@ -34,6 +37,7 @@ public struct FacetCounts: Codable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodeIfPresent(counts, forKey: .counts)
         try container.encodeIfPresent(fieldName, forKey: .fieldName)
+        try container.encodeIfPresent(sampled, forKey: .sampled)
         try container.encodeIfPresent(stats, forKey: .stats)
     }
 }

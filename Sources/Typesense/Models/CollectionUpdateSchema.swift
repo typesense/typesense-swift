@@ -16,18 +16,22 @@ public struct CollectionUpdateSchema: Codable {
     public var fields: [Field]?
     /** List of synonym set names to associate with this collection */
     public var synonymSets: [String]?
+    /** List of curation set names to associate with this collection */
+    public var curationSets: [String]?
     /** Optional details about the collection, e.g., when it was created, who created it etc.  */
     public var metadata: AnyCodable?
 
-    public init(fields: [Field]? = nil, synonymSets: [String]? = nil, metadata: AnyCodable? = nil) {
+    public init(fields: [Field]? = nil, synonymSets: [String]? = nil, curationSets: [String]? = nil, metadata: AnyCodable? = nil) {
         self.fields = fields
         self.synonymSets = synonymSets
+        self.curationSets = curationSets
         self.metadata = metadata
     }
 
     public enum CodingKeys: String, CodingKey, CaseIterable {
         case fields
         case synonymSets = "synonym_sets"
+        case curationSets = "curation_sets"
         case metadata
     }
 
@@ -37,6 +41,7 @@ public struct CollectionUpdateSchema: Codable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodeIfPresent(fields, forKey: .fields)
         try container.encodeIfPresent(synonymSets, forKey: .synonymSets)
+        try container.encodeIfPresent(curationSets, forKey: .curationSets)
         try container.encodeIfPresent(metadata, forKey: .metadata)
     }
 }

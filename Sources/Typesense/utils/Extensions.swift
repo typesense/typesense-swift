@@ -48,11 +48,11 @@ extension MultiSearchSearchesParameter {
             collectionParams.typoTokensThreshold = params.typoTokensThreshold
             collectionParams.pinnedHits = params.pinnedHits
             collectionParams.hiddenHits = params.hiddenHits
-            collectionParams.overrideTags = params.overrideTags
+            collectionParams.curationTags = params.curationTags
             collectionParams.highlightFields = params.highlightFields
             collectionParams.preSegmentedQuery = params.preSegmentedQuery
             collectionParams.preset = params.preset
-            collectionParams.enableOverrides = params.enableOverrides
+            collectionParams.enableCurations = params.enableCurations
             collectionParams.prioritizeExactMatch = params.prioritizeExactMatch
             collectionParams.prioritizeTokenPosition = params.prioritizeTokenPosition
             collectionParams.prioritizeNumMatchingFields = params.prioritizeNumMatchingFields
@@ -70,6 +70,26 @@ extension MultiSearchSearchesParameter {
             collectionParams.stopwords = params.stopwords
             collectionParams.facetReturnParent = params.facetReturnParent
             collectionParams.voiceQuery = params.voiceQuery
+            collectionParams.validateFieldNames = params.validateFieldNames
+            collectionParams.enableLazyFilter = params.enableLazyFilter
+            collectionParams.facetQueryNumTypos = params.facetQueryNumTypos
+            collectionParams.groupMaxCandidates = params.groupMaxCandidates
+            collectionParams.demoteSynonymMatch = params.demoteSynonymMatch
+            collectionParams.rerankHybridMatches = params.rerankHybridMatches
+            collectionParams.limitHits = params.limitHits
+            collectionParams.facetSamplePercent = params.facetSamplePercent
+            collectionParams.facetSampleThreshold = params.facetSampleThreshold
+            collectionParams.facetSampleSlope = params.facetSampleSlope
+            collectionParams.collection = params.collection
+            collectionParams.nlQuery = params.nlQuery
+            collectionParams.nlModelId = params.nlModelId
+            collectionParams.nlQueryPromptCacheTtl = params.nlQueryPromptCacheTtl
+            collectionParams.enableHighlightV1 = params.enableHighlightV1
+            collectionParams.synonymSets = params.synonymSets
+            collectionParams.analyticsTag = params.analyticsTag
+            collectionParams.splitJoinTokens = params.splitJoinTokens
+            collectionParams.maxCandidates = params.maxCandidates
+            collectionParams.diversityLambda = params.diversityLambda
             return collectionParams
         }
     }
