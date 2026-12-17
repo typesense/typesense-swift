@@ -2,6 +2,15 @@
 
 A great new way to implement your searches on iOS using [Typesense](https://github.com/typesense/typesense) ⚡️🔍✨ Typesense Swift is a high level wrapper that helps you easily implement searching using Typesense.
 
+[Typesense](https://typesense.org) is an open source search engine for developers and AI agents. It combines typo-tolerant keyword search with vector, semantic, hybrid, and geo search through one REST API. The quickest way to get a server is [Typesense Cloud](https://cloud.typesense.org), which runs it as a managed cluster. The server is open source, so you can also self-host it.
+
+## Documentation
+
+- [Typesense API reference](https://typesense.org/docs/latest/api/): every endpoint, with Swift examples.
+- [Build a search application](https://typesense.org/docs/guide/building-a-search-application.html): a walk-through from creating a collection to the first search.
+- [llms.txt](https://typesense.org/docs/llms.txt): an index of the documentation for LLMs and coding agents. [llms-full.txt](https://typesense.org/docs/llms-full.txt) has the whole documentation in one file.
+- Markdown with only Swift samples: on docs pages that have code samples, replace `.html` with `.swift.md`, for example [search.swift.md](https://typesense.org/docs/latest/api/search.swift.md).
+
 ## Installation
 
 Add `Typesense Swift` Swift Package to your project. You can refer [Apple's Documentation](https://developer.apple.com/documentation/swift_packages/adding_package_dependencies_to_your_app) to add Typesense Swift as a dependency to your iOS Project. You can also import Typesense into your own Swift Package by adding this line to dependencies array of `Package.swift`:
@@ -9,10 +18,30 @@ Add `Typesense Swift` Swift Package to your project. You can refer [Apple's Docu
 ```swift
 ...
 dependencies: [
-           .package(url: "https://github.com/typesense/typesense-swift", .upToNextMajor(from: "1.0.0"),
+           .package(url: "https://github.com/typesense/typesense-swift", .upToNextMajor(from: "2.0.0-rc.1")),
 ],
 ...
 ```
+
+This README documents the 2.x API, which works with Typesense Server v30 (synonym sets, curation sets). The 1.x releases don't have these APIs.
+
+## Get a Typesense server
+
+To use this client you need a Typesense host and an API key.
+
+- **Typesense Cloud:** a managed cluster, with no servers to run or upgrade. [Create a cluster](https://cloud.typesense.org), then generate API keys from the cluster's page. Your nodes look like `xxx.a1.typesense.net`, on port `443` over `https`. A new account can start with a free-tier cluster.
+- **Self-hosted:** run the open source server on your own infrastructure. With Docker:
+
+  ```shell
+  docker run -p 127.0.0.1:8108:8108 -v "$(pwd)/typesense-data:/data" typesense/typesense:30.2 \
+    --data-dir /data --api-key=xyz --enable-cors
+  ```
+
+  Your node is then `localhost`, on port `8108` over `http`. See the [installation guide](https://typesense.org/docs/guide/install-typesense.html) for packages and binaries.
+
+Both run the same server and API, so this client works the same with either.
+
+In an iOS or macOS app, use an API key that only allows search operations, not the admin key.
 
 ## Usage
 
@@ -27,14 +56,15 @@ import Typesense
 Declare the Typesense nodes that are available as `Node` members:
 
 ```swift
-let node1 = Node(url: "http://localhost:8108") // or
-let node2 = Node(host: "xxx-1.a1.typesense.net", port: "443", nodeProtocol: "https")
+// For a local server: Node(url: "http://localhost:8108")
+let node1 = Node(host: "xxx-1.a1.typesense.net", port: "443", nodeProtocol: "https") // or
+let node2 = Node(url: "https://xxx-2.a1.typesense.net:443")
 ```
 
 Create a configuration and hence a client with the Nodes mentioned:
 
 ```swift
-let myConfig = Configuration(nodes: [node1, node2], apiKey: "coolstuff")
+let myConfig = Configuration(nodes: [node1, node2], apiKey: "YOUR_API_KEY")
 
 let client = Client(config: myConfig)
 ```
@@ -42,7 +72,7 @@ let client = Client(config: myConfig)
 You can use Typesense parameters like `nearestNode` and `connectionTimeoutSeconds` while creating the configuration. You can also pass in a `logger` parameter to debug the code like this:
 
 ```swift
-let myConfig = Configuration(nodes: [node1, node2], apiKey: "coolstuff", logger: Logger(debugMode: true))
+let myConfig = Configuration(nodes: [node1, node2], apiKey: "YOUR_API_KEY", logger: Logger(debugMode: true))
 ```
 
 ### Indexing documents
@@ -76,7 +106,7 @@ You can perform CRUD actions to `Collections` and `Documents` that belong to a c
 
 ### Searching
 
-Define your [search parameters](https://typesense.org/docs/27.0/api/search.html#search-parameters) clearly and then perform the search operation by mentioning your Document Type:
+Define your [search parameters](https://typesense.org/docs/latest/api/search.html#search-parameters) clearly and then perform the search operation by mentioning your Document Type:
 
 ```swift
 let searchParameters = SearchParameters(q: "hog", queryBy: "school_name", filterBy: "num_students:>500", sortBy: "num_students:desc")
@@ -332,6 +362,8 @@ switch data?.value {
         print(value)
     case .typeMultiSearchSearchesParameter(let value):
         print(value)
+    case nil:
+        break
 }
 ```
 
@@ -375,7 +407,7 @@ let (data, response) = try await client.stopword("stopword_set1").delete()
 let schema = SynonymSetCreateSchema(items: [
     SynonymItemSchema(synonyms: ["blazer", "coat", "jacket"], id:"coat-synonyms", root: "outerwear")
 ])
-let (data, response) = try await utilClient.synonymSets().upsert("clothing-synonyms", schema)
+let (data, response) = try await client.synonymSets().upsert("clothing-synonyms", schema)
 ```
 
 ### Retrieve all synonyms
@@ -468,6 +500,27 @@ let (data, response) = try await client.operations().clearCache()
 ```swift
 let (data, response) = try await client.operations().snapshot(path: "/tmp/typesense-data-snapshot")
 ```
+
+## Using Typesense with AI coding agents
+
+Coding agents write better Typesense code when they read the current docs instead of relying on training data.
+
+- Add this to your project's `AGENTS.md` (or `CLAUDE.md`, `.cursor/rules`, or your agent's equivalent):
+
+  ```markdown
+  This project uses Typesense through the Typesense Swift client (https://github.com/typesense/typesense-swift).
+  - Docs index for agents: https://typesense.org/docs/llms.txt
+  - Swift examples: on Typesense docs pages that have code samples, replace .html with .swift.md, e.g. https://typesense.org/docs/latest/api/search.swift.md
+  - Use a search-only API key in any client-side code; keep the admin key on the server.
+  ```
+
+- If you use Typesense Cloud, connect your agent to the [Typesense Cloud MCP server](https://typesense.org/docs/guide/typesense-cloud/mcp-server.html) so it can create clusters and collections, import and search data, and manage API keys, within the permissions you grant when you connect it. In Claude Code, add the server:
+
+  ```shell
+  claude mcp add --transport http typesense-cloud https://cloud.typesense.org/mcp/v1
+  ```
+
+  Then open a new Claude Code session, run `/mcp`, select `typesense-cloud`, and choose Authenticate. The guide covers Codex, Cursor, VS Code, ChatGPT, and other MCP clients.
 
 ## Contributing
 
