@@ -26,6 +26,8 @@ public struct CollectionResponse: Codable {
     public var enableNestedFields: Bool? = false
     /** List of symbols or special characters to be indexed.  */
     public var symbolsToIndex: [String]?
+    /** List of curation set names to associate with this collection */
+    public var curationSets: [String]?
     public var voiceQueryModel: VoiceQueryModelCollectionConfig?
     /** Optional details about the collection, e.g., when it was created, who created it etc.  */
     public var metadata: AnyCodable?
@@ -34,7 +36,7 @@ public struct CollectionResponse: Codable {
     /** Timestamp of when the collection was created (Unix epoch in seconds) */
     public var createdAt: Int64
 
-    public init(name: String, fields: [Field], numDocuments: Int64, createdAt: Int64, defaultSortingField: String? = "", tokenSeparators: [String]? = nil, synonymSets: [String]? = nil, enableNestedFields: Bool? = false, symbolsToIndex: [String]? = nil, voiceQueryModel: VoiceQueryModelCollectionConfig? = nil, metadata: AnyCodable? = nil) {
+    public init(name: String, fields: [Field], numDocuments: Int64, createdAt: Int64, defaultSortingField: String? = "", tokenSeparators: [String]? = nil, synonymSets: [String]? = nil, enableNestedFields: Bool? = false, symbolsToIndex: [String]? = nil, curationSets: [String]? = nil, voiceQueryModel: VoiceQueryModelCollectionConfig? = nil, metadata: AnyCodable? = nil) {
         self.name = name
         self.fields = fields
         self.defaultSortingField = defaultSortingField
@@ -42,6 +44,7 @@ public struct CollectionResponse: Codable {
         self.synonymSets = synonymSets
         self.enableNestedFields = enableNestedFields
         self.symbolsToIndex = symbolsToIndex
+        self.curationSets = curationSets
         self.voiceQueryModel = voiceQueryModel
         self.metadata = metadata
         self.numDocuments = numDocuments
@@ -56,6 +59,7 @@ public struct CollectionResponse: Codable {
         case synonymSets = "synonym_sets"
         case enableNestedFields = "enable_nested_fields"
         case symbolsToIndex = "symbols_to_index"
+        case curationSets = "curation_sets"
         case voiceQueryModel = "voice_query_model"
         case metadata
         case numDocuments = "num_documents"
@@ -73,6 +77,7 @@ public struct CollectionResponse: Codable {
         try container.encodeIfPresent(synonymSets, forKey: .synonymSets)
         try container.encodeIfPresent(enableNestedFields, forKey: .enableNestedFields)
         try container.encodeIfPresent(symbolsToIndex, forKey: .symbolsToIndex)
+        try container.encodeIfPresent(curationSets, forKey: .curationSets)
         try container.encodeIfPresent(voiceQueryModel, forKey: .voiceQueryModel)
         try container.encodeIfPresent(metadata, forKey: .metadata)
         try container.encode(numDocuments, forKey: .numDocuments)

@@ -17,13 +17,16 @@ public struct ApiKeySchema: Codable {
     public var actions: [String]
     public var collections: [String]
     public var expiresAt: Int64?
+    /** Delete the key once it has expired, instead of keeping it. Expired keys are purged hourly. Default: false.  */
+    public var autodelete: Bool?
 
-    public init(description: String, actions: [String], collections: [String], value: String? = nil, expiresAt: Int64? = nil) {
+    public init(description: String, actions: [String], collections: [String], value: String? = nil, expiresAt: Int64? = nil, autodelete: Bool? = nil) {
         self.value = value
         self.description = description
         self.actions = actions
         self.collections = collections
         self.expiresAt = expiresAt
+        self.autodelete = autodelete
     }
 
     public enum CodingKeys: String, CodingKey, CaseIterable {
@@ -32,6 +35,7 @@ public struct ApiKeySchema: Codable {
         case actions
         case collections
         case expiresAt = "expires_at"
+        case autodelete
     }
 
     // Encodable protocol methods
@@ -43,5 +47,6 @@ public struct ApiKeySchema: Codable {
         try container.encode(actions, forKey: .actions)
         try container.encode(collections, forKey: .collections)
         try container.encodeIfPresent(expiresAt, forKey: .expiresAt)
+        try container.encodeIfPresent(autodelete, forKey: .autodelete)
     }
 }

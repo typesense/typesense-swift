@@ -30,8 +30,14 @@ public struct ConversationModelSchema: Codable {
     public var maxBytes: Int
     /** URL of vLLM service */
     public var vllmUrl: String?
+    /** Base URL of an OpenAI-compatible service, for `openai/` models. Default: `https://api.openai.com`. */
+    public var openaiUrl: String?
+    /** Path of the chat completions endpoint under `openai_url`. Default: `/v1/chat/completions`. */
+    public var openaiPath: String?
+    /** Endpoint URL of the Azure OpenAI deployment. Required for `azure/` models. */
+    public var url: String?
 
-    public init(id: String, modelName: String, historyCollection: String, maxBytes: Int, apiKey: String? = nil, accountId: String? = nil, systemPrompt: String? = nil, ttl: Int? = nil, vllmUrl: String? = nil) {
+    public init(id: String, modelName: String, historyCollection: String, maxBytes: Int, apiKey: String? = nil, accountId: String? = nil, systemPrompt: String? = nil, ttl: Int? = nil, vllmUrl: String? = nil, openaiUrl: String? = nil, openaiPath: String? = nil, url: String? = nil) {
         self.id = id
         self.modelName = modelName
         self.apiKey = apiKey
@@ -41,6 +47,9 @@ public struct ConversationModelSchema: Codable {
         self.ttl = ttl
         self.maxBytes = maxBytes
         self.vllmUrl = vllmUrl
+        self.openaiUrl = openaiUrl
+        self.openaiPath = openaiPath
+        self.url = url
     }
 
     public enum CodingKeys: String, CodingKey, CaseIterable {
@@ -53,6 +62,9 @@ public struct ConversationModelSchema: Codable {
         case ttl
         case maxBytes = "max_bytes"
         case vllmUrl = "vllm_url"
+        case openaiUrl = "openai_url"
+        case openaiPath = "openai_path"
+        case url
     }
 
     // Encodable protocol methods
@@ -68,5 +80,8 @@ public struct ConversationModelSchema: Codable {
         try container.encodeIfPresent(ttl, forKey: .ttl)
         try container.encode(maxBytes, forKey: .maxBytes)
         try container.encodeIfPresent(vllmUrl, forKey: .vllmUrl)
+        try container.encodeIfPresent(openaiUrl, forKey: .openaiUrl)
+        try container.encodeIfPresent(openaiPath, forKey: .openaiPath)
+        try container.encodeIfPresent(url, forKey: .url)
     }
 }

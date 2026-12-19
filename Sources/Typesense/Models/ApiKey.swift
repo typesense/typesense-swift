@@ -17,15 +17,18 @@ public struct ApiKey: Codable {
     public var actions: [String]
     public var collections: [String]
     public var expiresAt: Int64?
+    /** Delete the key once it has expired, instead of keeping it. Expired keys are purged hourly. Default: false.  */
+    public var autodelete: Bool?
     public var id: Int64?
     public var valuePrefix: String?
 
-    public init(description: String, actions: [String], collections: [String], value: String? = nil, expiresAt: Int64? = nil, id: Int64? = nil, valuePrefix: String? = nil) {
+    public init(description: String, actions: [String], collections: [String], value: String? = nil, expiresAt: Int64? = nil, autodelete: Bool? = nil, id: Int64? = nil, valuePrefix: String? = nil) {
         self.value = value
         self.description = description
         self.actions = actions
         self.collections = collections
         self.expiresAt = expiresAt
+        self.autodelete = autodelete
         self.id = id
         self.valuePrefix = valuePrefix
     }
@@ -36,6 +39,7 @@ public struct ApiKey: Codable {
         case actions
         case collections
         case expiresAt = "expires_at"
+        case autodelete
         case id
         case valuePrefix = "value_prefix"
     }
@@ -49,6 +53,7 @@ public struct ApiKey: Codable {
         try container.encode(actions, forKey: .actions)
         try container.encode(collections, forKey: .collections)
         try container.encodeIfPresent(expiresAt, forKey: .expiresAt)
+        try container.encodeIfPresent(autodelete, forKey: .autodelete)
         try container.encodeIfPresent(id, forKey: .id)
         try container.encodeIfPresent(valuePrefix, forKey: .valuePrefix)
     }

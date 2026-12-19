@@ -24,12 +24,21 @@ public struct CurationRule: Codable {
     public var match: Match?
     /** Indicates that the curation should apply when the filter_by parameter in a search query exactly matches the string specified here (including backticks, spaces, brackets, etc).  */
     public var filterBy: String?
+    /** Also match search queries that match `query` through synonyms. Default: false.  */
+    public var synonyms: Bool?
+    /** Stem both the rule's `query` and the search query before matching them. Default: false.  */
+    public var stem: Bool?
+    /** Name of the stemming dictionary to stem with. Only used when `stem` is true.  */
+    public var stemmingDictionary: String?
 
-    public init(tags: [String]? = nil, query: String? = nil, match: Match? = nil, filterBy: String? = nil) {
+    public init(tags: [String]? = nil, query: String? = nil, match: Match? = nil, filterBy: String? = nil, synonyms: Bool? = nil, stem: Bool? = nil, stemmingDictionary: String? = nil) {
         self.tags = tags
         self.query = query
         self.match = match
         self.filterBy = filterBy
+        self.synonyms = synonyms
+        self.stem = stem
+        self.stemmingDictionary = stemmingDictionary
     }
 
     public enum CodingKeys: String, CodingKey, CaseIterable {
@@ -37,6 +46,9 @@ public struct CurationRule: Codable {
         case query
         case match
         case filterBy = "filter_by"
+        case synonyms
+        case stem
+        case stemmingDictionary = "stemming_dictionary"
     }
 
     // Encodable protocol methods
@@ -47,5 +59,8 @@ public struct CurationRule: Codable {
         try container.encodeIfPresent(query, forKey: .query)
         try container.encodeIfPresent(match, forKey: .match)
         try container.encodeIfPresent(filterBy, forKey: .filterBy)
+        try container.encodeIfPresent(synonyms, forKey: .synonyms)
+        try container.encodeIfPresent(stem, forKey: .stem)
+        try container.encodeIfPresent(stemmingDictionary, forKey: .stemmingDictionary)
     }
 }

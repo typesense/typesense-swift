@@ -37,8 +37,9 @@ public struct CurationItemCreateSchema: Codable {
     public var stopProcessing: Bool?
     /** ID of the curation item */
     public var id: String?
+    public var diversity: CurationItemCreateSchemaDiversity?
 
-    public init(rule: CurationRule, includes: [CurationInclude]? = nil, excludes: [CurationExclude]? = nil, filterBy: String? = nil, removeMatchedTokens: Bool? = nil, metadata: AnyCodable? = nil, sortBy: String? = nil, replaceQuery: String? = nil, filterCuratedHits: Bool? = nil, effectiveFromTs: Int? = nil, effectiveToTs: Int? = nil, stopProcessing: Bool? = nil, id: String? = nil) {
+    public init(rule: CurationRule, includes: [CurationInclude]? = nil, excludes: [CurationExclude]? = nil, filterBy: String? = nil, removeMatchedTokens: Bool? = nil, metadata: AnyCodable? = nil, sortBy: String? = nil, replaceQuery: String? = nil, filterCuratedHits: Bool? = nil, effectiveFromTs: Int? = nil, effectiveToTs: Int? = nil, stopProcessing: Bool? = nil, id: String? = nil, diversity: CurationItemCreateSchemaDiversity? = nil) {
         self.rule = rule
         self.includes = includes
         self.excludes = excludes
@@ -52,6 +53,7 @@ public struct CurationItemCreateSchema: Codable {
         self.effectiveToTs = effectiveToTs
         self.stopProcessing = stopProcessing
         self.id = id
+        self.diversity = diversity
     }
 
     public enum CodingKeys: String, CodingKey, CaseIterable {
@@ -68,6 +70,7 @@ public struct CurationItemCreateSchema: Codable {
         case effectiveToTs = "effective_to_ts"
         case stopProcessing = "stop_processing"
         case id
+        case diversity
     }
 
     // Encodable protocol methods
@@ -87,5 +90,6 @@ public struct CurationItemCreateSchema: Codable {
         try container.encodeIfPresent(effectiveToTs, forKey: .effectiveToTs)
         try container.encodeIfPresent(stopProcessing, forKey: .stopProcessing)
         try container.encodeIfPresent(id, forKey: .id)
+        try container.encodeIfPresent(diversity, forKey: .diversity)
     }
 }

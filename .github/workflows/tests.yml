@@ -32,7 +32,7 @@ jobs:
           mkdir $(pwd)/typesense-data
           docker run -p 8108:8108 \
             -d \
-            -v$(pwd)/typesense-data:/data typesense/typesense:30.0.rca34 \
+            -v$(pwd)/typesense-data:/data typesense/typesense:30.2 \
             --data-dir /data \
             --api-key=xyz \
             --enable-cors \
